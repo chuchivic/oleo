@@ -3,7 +3,7 @@
 Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo mezclas y pintas. La pintura se acaba, arrastra la que pisa y deja relieve.
 
 - **Pasta:** un toque en el montón coge lo normal. Otro toque, o quedarse quieto encima, coge más. El aro del útil enseña lo que queda (blanco) y la pasta de más (amarillo).
-- **Útiles** (toca el círculo de color): cuatro pinceles (lengua de gato, plano, redondo y abanico), espátula y tres cuñas de silicona: lisa, de peine y mellada. Un golpe seco con la hoja levanta crestas; un toque con un pincel deja su huella.
+- **Útiles** (toca el círculo de color): cuatro pinceles (lengua de gato, plano, redondo y abanico), espátula y tres cuñas de silicona: lisa, de peine y mellada. Un golpe seco con la hoja levanta crestas; un toque con un pincel deja su huella. Sobre el lienzo se ve la silueta del útil, con el ancho del trazo y el color que lleva.
 - **Lápiz:** presión e inclinación. Al tumbarlo, el pincel apoya la panza y abre más. El giro se probó y se quitó: no iba fino.
 - **Zoom** con dos dedos o con la rueda del ratón. El botón `×2` vuelve al cuadro entero.
 - **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (cristal sobre gris, o madera). Cada una guarda sus mezclas. **Limpiar** quita las mezclas y deja los montones; el mismo botón las recupera hasta que vuelves a tocar la paleta.

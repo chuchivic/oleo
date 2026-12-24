@@ -53,7 +53,8 @@ const mira = () => {
   p.style.setProperty('--q', c * 100 + '%');
   p.style.setProperty('--m', c * (pincel.pasta - 1) / 3 * 100 + '%');
   p.classList.toggle('lleva', lleva);
-  p.firstChild.style.background = lleva ? css(pincel.color()) : '';
+  const color = lleva ? css(pincel.color()) : '';
+  p.firstChild.style.background = color; $('#punta').style.setProperty('--c', color || 'none');
   p.setAttribute('aria-label', lleva ? `${UTILES[util].nombre}: queda un ${Math.round(c * 100)} % de pintura. Cambiar de útil` : `${UTILES[util].nombre} sin pintura. Cambiar de útil`);
 };
 /* un toque coge lo normal. Otro toque en el mismo montón, o quedarse quieto encima, coge más */
@@ -267,7 +268,7 @@ function mano(cuadro, cv, pal) {
     if (e.pointerId !== id) return;
     const l = e.getCoalescedEvents?.() || [];
     for (const x of l.length ? l : [e]) sigue(...xy(x), x);
-    if (!pal && (tipo !== 'touch' || util !== 'pincel')) punta(...xy(e), pincel.incl);
+    if (!pal) punta(...xy(e), pincel.incl);
     mira();
   });
   const fin = e => { if (e.pointerId === id) cierra(); };
@@ -287,14 +288,34 @@ function mano(cuadro, cv, pal) {
   });
   cv.addEventListener('blur', () => { if (tecla) cierra(); punta(); });
 }
-/* el contorno del pincel sobre el lienzo; sin sitio, se esconde */
+/* silueta de cada útil. x: a lo ancho, 1 es el borde del trazo; y: de la punta al mango. [cerdas o filo, virola y mango] */
+const mango = (y, a, b = a * 1.5) => `M${-a} ${y}C${-b} ${y + .7} ${-b} ${y + 1.1} ${-a * .8} 4.6M${a} ${y}C${b} ${y + .7} ${b} ${y + 1.1} ${a * .8} 4.6`;
+const filo = d => 'M-1 0' + d.map(([x, y]) => `L${x} ${y}`).join('') + 'L1 0L.86 1.25H-.86Z';
+const cuna = 'M-.86 1.25V1.65H.86V1.25' + mango(1.65, .34, .4);
+const SILUETAS = {
+  pincel: ['M-1 .1C-.95 -.3 -.5 -.4 0 -.4S.95 -.3 1 .1C1 .8 .8 1.2 .74 1.6H-.74C-.8 1.2 -1 .8 -1 .1Z', 'M-.74 1.6L-.5 2.5H.5L.74 1.6' + mango(2.5, .36)],
+  plano: ['M-1 0H1L.94 1.6H-.94Z', 'M-.94 1.6V2.1L-.46 2.6H.46L.94 2.1V1.6' + mango(2.6, .36)],
+  redondo: ['M0 -.15C.2 .5 .8 .9 .74 1.7L.6 2.1H-.6L-.74 1.7C-.8 .9 -.2 .5 0 -.15Z', 'M-.6 2.1L-.42 3H.42L.6 2.1' + mango(3, .34)],
+  abanico: ['M-1 .3C-.7 -.05 -.35 -.2 0 -.2S.7 -.05 1 .3L.24 1.6H-.24ZM-.5 .05L-.12 1.5M0 -.05V1.5M.5 .05L.12 1.5', 'M-.24 1.6L-.16 2.4H.16L.24 1.6' + mango(2.4, .13)],
+  espatula: ['M-1 0H1C.9 .8 .5 1.5 .08 1.7H-.08C-.5 1.5 -.9 .8 -1 0Z', 'M-.08 1.7V2.5H-.2M.08 1.7V2.5H.2M-.2 2.5H.2' + mango(2.5, .2)],
+  lisa: [filo([]), cuna],
+  peine: [filo([-.72, -.36, 0, .36, .72].flatMap(x => [[x - .08, 0], [x - .08, .45], [x + .08, .45], [x + .08, 0]])), cuna],
+  mellada: [filo([[-.72, 0], [-.68, .34], [-.6, .3], [-.56, 0], [-.2, 0], [-.14, .2], [-.08, 0], [.1, 0], [.16, .42], [.34, .36], [.38, 0], [.7, 0], [.74, .26], [.82, 0]]), cuna]};
+/* la silueta sobre el lienzo; sin sitio, se esconde. El ancho y la orientación son los del trazo, con el mango del lado de la mano */
+let lado1 = 1, dibujada = '';
 function punta(x, y, i) {
-  const q = $('#punta').style;
+  const v = $('#punta'), q = v.style;
   if (x === undefined) { q.opacity = 0; return; }
-  const F = pincel.forma, hoja = esHoja(), d = radio() * 2 / vista.z * (hoja ? 1 : 1 + (F ? F.tumba : .7) * (i || 0)), gira = hoja || F && !F.punta;
-  q.left = x / lienzo.S.W * 100 + '%'; q.top = y / lienzo.S.H * 100 + '%'; q.width = d + 'px';
-  q.height = (hoja ? 5 / vista.z : gira ? Math.max(5 / vista.z, d * .22) : d) + 'px';
-  q.rotate = (gira ? (pincel.a ?? pincel.ult ?? (hoja ? -.6 : -Math.PI / 2)) + Math.PI / 2 : 0) + 'rad'; q.borderRadius = gira && util !== 'abanico' ? '2px' : '50%'; q.opacity = 1;
+  const cerda = v.querySelector('.cerda'), F = pincel.forma, hoja = esHoja(), r = radio() * (hoja ? 1 : 1 + (F ? F.tumba : .7) * (i || 0));
+  if (dibujada !== util) { const [a, b] = SILUETAS[dibujada = util]; cerda.setAttribute('d', a); for (const l of v.querySelectorAll('.sombra,.linea')) l.setAttribute('d', a + b); }
+  let a = F?.punta ? 1.05 : pincel.a ?? pincel.ult ?? (hoja ? -.6 : 1.57);
+  /* el mango cambia de lado solo si se iría claramente hacia arriba o a la izquierda */
+  if (F?.punta) lado1 = 1; else if (Math.cos(a - .95) * lado1 < -.3) lado1 = -lado1;
+  if (lado1 < 0) a += Math.PI;
+  const R = Math.max(r, 8), L = Math.min(R, 28 + R * .12), z = vista.z;      // los finos se dibujan algo más grandes; los anchos, más cortos
+  v.querySelector('g').setAttribute('transform', `scale(${R / z} ${L / z})`);
+  const c = v.lastElementChild; c.setAttribute('r', r / z); c.style.display = r < 8 ? '' : 'none';
+  q.transform = `translate(${x / lienzo.S.W * $('#marco').clientWidth}px,${y / lienzo.S.H * $('#marco').clientHeight}px) rotate(${a - Math.PI / 2}rad)`; q.transformOrigin = '0 0'; q.opacity = 1;
 }
 
 /* ---------- guardar en el aparato ---------- */

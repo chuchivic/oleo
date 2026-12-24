@@ -15,7 +15,7 @@
 <body>
 <main>
   <section id="sitio" aria-label="Lienzo">
-    <div id="marco"><canvas id="lienzo" tabindex="0" role="img" aria-label="Lienzo. Con el teclado: flechas para mover el pincel, espacio para apoyarlo o levantarlo."></canvas><i id="punta"></i></div>
+    <div id="marco"><canvas id="lienzo" tabindex="0" role="img" aria-label="Lienzo. Con el teclado: flechas para mover el pincel, espacio para apoyarlo o levantarlo."></canvas><svg id="punta" aria-hidden="true"><defs><linearGradient id="borra" gradientUnits="userSpaceOnUse" x1="0" y1="2.6" x2="0" y2="4.6"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="borra-s" gradientUnits="userSpaceOnUse" x1="0" y1="2.6" x2="0" y2="4.6"><stop stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-opacity="0"/></linearGradient></defs><g><path class="cerda"/><path class="sombra"/><path class="linea"/></g><circle/></svg></div>
     <button id="encajar" aria-label="Ver el cuadro entero" hidden></button>
     <p id="voz" aria-live="polite"></p>
   </section>
