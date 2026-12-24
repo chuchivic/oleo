@@ -9,7 +9,8 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - **Lápiz:** presión e inclinación. Al tumbarlo, el pincel apoya la panza y abre más. El giro se probó y se quitó: no iba fino.
 - **Zoom** con dos dedos o con la rueda del ratón. El botón `×2` vuelve al cuadro entero.
 - **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (cristal sobre gris, o madera). Cada una guarda sus mezclas. **Limpiar** quita las mezclas y deja los montones; el mismo botón las recupera hasta que vuelves a tocar la paleta.
-- **Secar** deja lo pintado como fondo. **Raspar** quita la pintura y deja la mancha. **Guardar imagen** descarga un PNG al doble de tamaño. El cuadro se guarda solo en el aparato.
+- **Secar** deja lo pintado como fondo. **Raspar** quita la pintura y deja la mancha. **Guardar imagen** descarga un PNG al doble de tamaño. El cuadro se guarda solo, según pintas.
+- **Mis cuadros:** la galería. Cada lienzo nuevo se añade; los que se quedan en blanco no se guardan. Todo vive en el navegador de ese aparato (IndexedDB), no en la nube.
 - **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `P` pinceles, `E` espátula, `C` cuñas, `T` trapo, `X` enjuagar, `M` trementina, `Ctrl+Z` deshacer.
 
 ## Archivos

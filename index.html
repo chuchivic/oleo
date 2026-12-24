@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Óleo</title>
-<meta name="claude:search" content="Aplicación para pintar al óleo en el navegador. Se coge color de los montones de pintura, se mezcla en una paleta de madera o de cristal y se pinta en un lienzo con cuatro pinceles de cerdas (lengua de gato, plano, redondo y abanico) que se cargan, se agotan, arrastran la pintura fresca y dejan relieve, o con una espátula y cuñas de silicona. Con un trapo se sacan luces frotando. Responde a la presión y la inclinación del lápiz. Hay varias paletas de color y zoom con dos dedos. Con trementina, la pintura queda en capas finas que secan en segundos, para trabajar graso sobre magro. Se puede secar, raspar, deshacer, mover la luz y guardar la imagen.">
+<meta name="claude:search" content="Aplicación para pintar al óleo en el navegador. Se coge color de los montones de pintura, se mezcla en una paleta de madera o de cristal y se pinta en un lienzo con cuatro pinceles de cerdas (lengua de gato, plano, redondo y abanico) que se cargan, se agotan, arrastran la pintura fresca y dejan relieve, o con una espátula y cuñas de silicona. Con un trapo se sacan luces frotando. Responde a la presión y la inclinación del lápiz. Hay varias paletas de color y zoom con dos dedos. Con trementina, la pintura queda en capas finas que secan en segundos, para trabajar graso sobre magro. Se puede secar, raspar, deshacer, mover la luz y guardar la imagen. Los cuadros quedan en una galería.">
 <meta name="description" content="Un lienzo, pinceles y una paleta. Coge color, mézclalo y pinta.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34322f">
@@ -41,13 +41,15 @@
     <div id="tabla"><canvas id="paleta" role="img" aria-label="Paleta con los montones de pintura y sitio para mezclar"></canvas><div id="tubos" role="group" aria-label="Coger color"></div><div id="orilla"><button id="trementina" aria-pressed="false">Trementina</button><button id="limpiar">Limpiar</button></div></div>
     <div id="cajon">
       <div class="dos">
+        <button id="cuadros">Mis cuadros<small>Abrir otro o seguir uno</small></button>
+        <button id="nuevo">Lienzo nuevo<small>Este se queda guardado</small></button>
         <button id="secar">Secar<small>Para pintar encima sin arrastrar</small></button>
         <button id="raspar">Raspar<small>Queda la mancha en la tela</small></button>
         <button id="paletas">Paleta<small>Colores, madera o cristal</small></button>
         <button id="guardar">Guardar imagen<small>Un PNG del cuadro</small></button>
       </div>
       <label for="luz">Luz<input id="luz" type="range" min="0" max="360" value="218"></label>
-      <div class="pie"><button id="nuevo">Lienzo nuevo</button><a id="volver" href="../" hidden>Volver a Cacharros</a></div>
+      <div class="pie"><a id="volver" href="../" hidden>Volver a Cacharros</a></div>
     </div>
   </section>
 </main>
@@ -65,9 +67,17 @@
     <h2 id="otro-t">Lienzo nuevo</h2>
     <fieldset id="formas"><legend>Formato</legend></fieldset>
     <fieldset id="fondos"><legend>Color de la tela</legend></fieldset>
-    <p>El cuadro que tienes ahora se borra. Si lo quieres, guarda antes la imagen.</p>
-    <div class="pie"><button value="no">Seguir con este</button><button value="si" class="lleno">Empezar</button></div>
+    <p>El cuadro que tienes ahora se queda en «Mis cuadros».</p>
+    <div class="pie"><button value="no">Cancelar</button><button value="si" class="lleno">Empezar</button></div>
   </form>
+</dialog>
+<dialog id="galeria" aria-labelledby="galeria-t">
+  <div class="alto"><h2 id="galeria-t">Mis cuadros</h2><form method="dialog"><button>Cerrar</button></form></div>
+  <ul id="sala"></ul>
+  <p>Se guardan solo en este aparato y en este navegador. Para tener una copia, abre el cuadro y usa «Guardar imagen».</p>
+</dialog>
+<dialog id="duda" aria-labelledby="duda-t">
+  <form method="dialog"><h2 id="duda-t"></h2><p></p><div class="pie"><button value="no">Cancelar</button><button value="si"></button></div></form>
 </dialog>
 <script src="pintura.js"></script>
 <script src="hoja.js"></script>

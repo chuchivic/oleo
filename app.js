@@ -119,10 +119,10 @@ function muestra() {
 }
 
 /* ---------- lienzo ---------- */
-function hazLienzo(W, H, color) {
+function hazLienzo(W, H, color, id) {
   const viejo = lienzo, cv = estrena('#lienzo');
   tela = TELAS[color] ? color : 'cruda';
-  lienzo = new Cuadro(cv, 'lienzo', W, H, { fondo: mezcla(TELAS[tela][1]), trama: .5, brillo: .1, aguada: true });
+  lienzo = new Cuadro(cv, id, W, H, { fondo: mezcla(TELAS[tela][1]), trama: .5, brillo: .1, aguada: true });
   viejo?.S.gl?.getExtension('WEBGL_lose_context')?.loseContext();
   mano(lienzo, cv, false);
   vista = { z: 1, x: 0, y: 0 };
@@ -257,7 +257,7 @@ function mano(cuadro, cv, pal) {
   cv.addEventListener('pointerdown', e => {
     if (e.pointerType === 'pen') { conLapiz = performance.now(); if (id != null && tipo === 'touch') pal ? cierra() : anula(); }
     else if (e.pointerType === 'touch' && !pal && conLapiz && performance.now() - conLapiz < 4000) return;
-    if (e.button || id != null || gesto) return;
+    if (e.button || id != null || gesto || ocupado && !pal) return;
     if (tecla) cierra();
     id = e.pointerId; tipo = e.pointerType;
     try { cv.setPointerCapture(id); } catch {}
@@ -316,11 +316,102 @@ function punta(x, y, i) {
 
 /* ---------- guardar en el aparato ---------- */
 let pend = 0;
-const guardaYa = () => { if (document.hidden) lienzo?.orea(); clearTimeout(pend); pend = 0; lienzo?.guarda(); paleta?.guarda(); };
+const guardaYa = async () => {
+  if (document.hidden) lienzo?.orea();
+  clearTimeout(pend); pend = 0;
+  const c = lienzo, f = ficha, p = paleta?.guarda();
+  if (!c || !f) return true;
+  if (c.abierto) { guardaLuego(); return false; }
+  if (c.sucias.size) { f.tocado = Date.now(); Cuadro.datos.pon(LLAVE + f.id, f); }
+  const bien = await c.guarda(); await p;
+  if (!bien && !c.abierto && !avisado) { avisado = true; di('Este aparato no deja guardar más. Usa «Guardar imagen» para no perder el cuadro.', 9000); }
+  return bien;
+};
 const guardaLuego = () => { clearTimeout(pend); pend = setTimeout(guardaYa, 700); };
-const apunta = () => Cuadro.datos.pon('lienzo', { W: lienzo.S.W, H: lienzo.S.H, tela });
+let avisado = false;
 addEventListener('pagehide', guardaYa);
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardaYa(); });
+
+/* ---------- los cuadros ---------- */
+/* cada cuadro tiene su ficha en `datos`, y sus losas con el nombre de su id. La ficha: { id, W, H, tela, creado, tocado, mini } */
+const LLAVE = 'cuadro-';
+let ficha = null, ocupado = false;              // ocupado: cambiando de cuadro; mientras, no se pinta
+const todos = async () => (await Cuadro.datos.grupo(LLAVE)).sort((a, b) => b.tocado - a.tocado);
+const enBlanco = () => !lienzo.seco && !lienzo.S.h.some(v => v > 0);
+const retrata = () => {
+  const S = lienzo.S, e = 480 / Math.max(S.W, S.H), c = Object.assign(document.createElement('canvas'), { width: S.W * e, height: S.H * e });
+  S.pinta(); if (!S.cv.width) return;
+  c.getContext('2d').drawImage(S.cv, 0, 0, c.width, c.height); ficha.mini = c.toDataURL('image/jpeg', .84);
+};
+const tira = async id => { await Cuadro.datos.borra(LLAVE + id); await Cuadro.olvida(id); };
+const pregunta = (t, p, si) => new Promise(f => {
+  const d = $('#duda'); $('#duda-t').textContent = t; $('#duda p').textContent = p; $('#duda [value=si]').textContent = si;
+  d.returnValue = 'no'; d.onclose = () => f(d.returnValue === 'si'); d.showModal();
+});
+async function abreCuadro(f) {
+  ficha = f; hazLienzo(f.W, f.H, f.tela, f.id);
+  Cuadro.datos.pon('actual', f.id);
+  await lienzo.recupera(); botones();
+}
+async function nuevoCuadro(forma, color) {
+  const t = Date.now(), [W, H] = medidas(forma);
+  ficha = { id: 'lienzo-' + t.toString(36), W, H, tela: color, creado: t, tocado: t };
+  hazLienzo(W, H, color, ficha.id);
+  Cuadro.datos.pon('actual', ficha.id); Cuadro.datos.pon(LLAVE + ficha.id, ficha);
+  try { navigator.storage?.persist?.(); } catch {}
+}
+/* antes de cambiar de cuadro, el de ahora tiene que estar a salvo. Si está en blanco, no se guarda */
+async function cambia(f) {
+  if (ocupado || lienzo.abierto) return false;
+  ocupado = true;
+  try {
+    lienzo.orea(); clearTimeout(ta);
+    if (enBlanco()) { clearTimeout(pend); lienzo.sucias.clear(); await lienzo.guarda(); await tira(ficha.id); }
+    else {
+      retrata();
+      if (!(await guardaYa() && await Cuadro.datos.pon(LLAVE + ficha.id, ficha) !== false) && !await pregunta('Este cuadro no se ha guardado', 'El navegador no lo permite; quizá no queda sitio. Si sigues, lo pierdes. Puedes volver y usar «Guardar imagen».', 'Seguir y perderlo')) return false;
+    }
+    await f();
+    return true;
+  } finally { ocupado = false; }
+}
+
+/* la galería */
+const cuando = t => new Date(t).toLocaleString('es', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+async function expone() {
+  const l = (await todos()).filter(f => f.id !== ficha.id || !enBlanco());
+  $('#sala').innerHTML = '<li><button id="estrenar"><b aria-hidden="true">+</b>Lienzo nuevo</button></li>' + l.map(f => {
+    const c = cuando(f.tocado), si = f.id === ficha.id;
+    return `<li${si ? ' class="si"' : ''}><button data-id="${f.id}" aria-label="${si ? 'Seguir con este cuadro' : 'Abrir el cuadro'} del ${c}"><i>${f.mini ? `<img src="${f.mini}" alt="" width="${f.W}" height="${f.H}">` : ''}</i>${si ? 'Abierto ahora' : c}</button><button class="quita" data-quita="${f.id}" aria-label="Borrar el cuadro del ${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/></svg></button></li>`;
+  }).join('');
+}
+$('#cuadros').onclick = async () => {
+  if (ocupado || lienzo.abierto) return;
+  cierraCajon();
+  if (!enBlanco()) { retrata(); await guardaYa(); await Cuadro.datos.pon(LLAVE + ficha.id, ficha); }
+  await expone(); $('#galeria').showModal();
+};
+$('#sala').onclick = async e => {
+  const b = e.target.closest('button'), l = await todos();
+  if (!b) return;
+  if (b.id === 'estrenar') { pideLienzo(); return; }
+  if (b.dataset.id) {
+    const f = l.find(q => q.id === b.dataset.id);
+    if (f && (f.id === ficha.id || await cambia(() => abreCuadro(f)))) $('#galeria').close();
+    return;
+  }
+  const id = b.dataset.quita;
+  if (ocupado || !await pregunta('¿Borrar este cuadro?', 'No se puede recuperar.', 'Borrar')) return;
+  ocupado = true;
+  try {
+    if (id === ficha.id) {
+      clearTimeout(pend); clearTimeout(ta); lienzo.sucias.clear(); await lienzo.guarda(); await tira(id);
+      const [otro] = l.filter(f => f.id !== id);
+      await (otro ? abreCuadro(otro) : nuevoCuadro('ajustado', tela));
+    } else await tira(id);
+    await expone();
+  } finally { ocupado = false; }
+};
 
 /* ---------- mandos ---------- */
 $('#ancho').value = recuerda('ancho') ?? 42;
@@ -390,7 +481,7 @@ $('#limpiar').onclick = () => {
 /* lienzo nuevo */
 $('#formas').insertAdjacentHTML('beforeend', Object.entries(FORMAS).map(([n, [t, r]], i) => `<label><input type="radio" name="forma" value="${n}"${i ? '' : ' checked'}><i data-r="${r}"></i>${t}</label>`).join(''));
 $('#fondos').insertAdjacentHTML('beforeend', Object.entries(TELAS).map(([n, [t, q]]) => `<label><input type="radio" name="tela" value="${n}"><i style="background:${css(mezcla(q))}"></i>${t}</label>`).join(''));
-$('#nuevo').onclick = () => {
+const pideLienzo = $('#nuevo').onclick = () => {
   cierraCajon();
   const [w, h] = hueco();
   for (const i of document.querySelectorAll('#formas i')) { const r = +i.dataset.r || lim(w / h, .5, 2), a = r > 1 ? 40 / r : 40; i.style.height = a + 'px'; i.style.width = a * r + 'px'; }
@@ -401,9 +492,7 @@ $('#nuevo').onclick = () => {
 $('#otro').onclose = async () => {
   if ($('#otro').returnValue !== 'si') return;
   const v = n => $(`#otro [name=${n}]:checked`).value;
-  await lienzo.olvida();
-  hazLienzo(...medidas(v('forma')), v('tela'));
-  apunta();
+  if (await cambia(() => nuevoCuadro(v('forma'), v('tela')))) $('#galeria').close();
 };
 
 /* atajos: 1 a 9 y 0 colores, + y − grosor, P pinceles, E espátula, C cuñas, T trapo, X enjuagar, M trementina, Ctrl+Z deshacer */
@@ -427,20 +516,23 @@ addEventListener('keydown', e => {
 (async () => {
   luz = +(recuerda('luz') ?? 218); $('#luz').value = luz;
   $('#volver').hidden = !/github\.io$|^localhost$|^127\./.test(location.hostname);
-  const c = recuerda('color'), d = await Cuadro.datos.lee('lienzo');
+  const c = recuerda('color'), viejo = await Cuadro.datos.lee('lienzo');
+  /* antes solo había un cuadro: pasa a ser el primero de la galería */
+  if (viejo?.W && await Cuadro.datos.pon(LLAVE + 'lienzo', { id: 'lienzo', ...viejo, creado: Date.now(), tocado: Date.now() }) !== false) { await Cuadro.datos.pon('actual', 'lienzo'); await Cuadro.datos.borra('lienzo'); }
+  const l = await todos(), actual = await Cuadro.datos.lee('actual'), f = l.find(q => q.id === actual) || l[0];
   if (PALETAS[c]) colores = c;
   if (TABLAS[recuerda('tabla')]) tabla = recuerda('tabla');
-  if (d?.W) await Cuadro.datos.pon('vista-paleta', true);
+  if (viejo?.W) await Cuadro.datos.pon('vista-paleta', true);
   await hazPaleta();
-  if (d?.W) { hazLienzo(d.W, d.H, d.tela); await lienzo.recupera(); }
-  else { hazLienzo(...medidas('ajustado'), 'cruda'); apunta(); }
+  ocupado = true;
+  try { await (f ? abreCuadro(f) : nuevoCuadro('ajustado', 'cruda')); } finally { ocupado = false; }
   pincel.moja(PIG[tubos().at(-2)], 1.05); mira();
   const ro = new ResizeObserver(encaja); ro.observe($('#sitio')); ro.observe($('#mesa'));
   /* si cambia la pantalla, la paleta se rehace a su medida */
   let tm = 0;
   addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { if (altoPaleta() !== paleta.S.H) hazPaleta(); }, 250); });
-  if (!d?.W) di('Toca un montón para coger color. Si te quedas encima, coges más.', 9000);
+  if (!f) di('Toca un montón para coger color. Si te quedas encima, coges más.', 9000);
   (function bucle() { requestAnimationFrame(bucle); lienzo.S.pinta(); paleta.S.pinta(); })();
-  window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, get pincel() { return pincel; }, elige, guardaYa };
+  window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, get pincel() { return pincel; }, get ficha() { return ficha; }, get ocupado() { return ocupado; }, elige, guardaYa };
 })();
 }

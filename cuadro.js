@@ -8,33 +8,39 @@ const ANCHO = { k: C, h: 1, hs: 1, sec: B, bajo: B, fresco: 1 };
 const TIC = 500;                           // reloj de la aguada, en milisegundos
 
 /* ---- almacén ---- */
+let abierta = null;                        // la base ya abierta: al cerrar la página no hay tiempo de esperarla
 const base = new Promise(listo => {
   try {
     const p = indexedDB.open('oleo', 1);
     p.onupgradeneeded = () => { p.result.createObjectStore('losas'); p.result.createObjectStore('datos'); };
-    p.onsuccess = () => listo(p.result);
+    p.onsuccess = () => listo(abierta = p.result);
     p.onerror = p.onblocked = () => listo(null);
   } catch { listo(null); }
 });
+/* devuelve false si no se ha podido */
 const orden = async (tabla, modo, f) => {
-  const db = await base;
-  if (!db) return null;
+  const db = abierta || await base;
+  if (!db) return false;
   return new Promise(listo => {
     try {
       const t = db.transaction(tabla, modo), r = f(t.objectStore(tabla));
+      if (modo === 'readwrite') t.commit?.();
       t.oncomplete = () => listo(r?.result ?? null);
-      t.onerror = t.onabort = () => listo(null);
-    } catch { listo(null); }
+      t.onerror = t.onabort = () => listo(false);
+    } catch { listo(false); }
   });
 };
 const datos = {
   lee: n => orden('datos', 'readonly', s => s.get(n)),
-  pon: (n, v) => orden('datos', 'readwrite', s => s.put(v, n))
+  pon: (n, v) => orden('datos', 'readwrite', s => { s.put(v, n); }),
+  borra: n => orden('datos', 'readwrite', s => { s.delete(n); }),
+  grupo: async p => await orden('datos', 'readonly', s => s.getAll(IDBKeyRange.bound(p, p + '\uffff'))) || []
 };
 const rango = n => IDBKeyRange.bound([n, 0], [n, 1e9]);
 
 return class Cuadro {
   static datos = datos;
+  static olvida(nombre) { return orden('losas', 'readwrite', s => { s.delete(rango(nombre)); }); }
 
   constructor(cv, nombre, W, H, o) {
     this.nombre = nombre;
@@ -188,21 +194,27 @@ return class Cuadro {
     if (o.sec) { r.sec = o.sec; r.hs = o.hs; if (this.S.bajo) r.bajo = o.bajo || o.sec; this.seco = true; }
     this.repone(i, r);
   }
+  /* devuelve true cuando todo está a salvo. Lo que no se pueda guardar queda pendiente para la próxima */
   async guarda() {
-    if (!this.sucias.size || this.abierto) return;
-    const l = [...this.sucias].map(i => [i, this.empaqueta(i)]);
+    if (this.abierto) return false;
+    const previo = this.enCurso, l = [...this.sucias].map(i => [i, this.empaqueta(i)]);
     this.sucias.clear();
-    await orden('losas', 'readwrite', s => { for (const [i, o] of l) s.put(o, [this.nombre, i]); });
+    const p = this.enCurso = l.length ? orden('losas', 'readwrite', s => { for (const [i, o] of l) s.put(o, [this.nombre, i]); }) : previo;
+    const antes = await previo, bien = await p;
+    if (bien === false && l.length) for (const [i] of l) this.sucias.add(i);
+    if (this.enCurso === p) this.enCurso = null;
+    if (bien === false) return false;
+    return antes === false ? this.guarda() : true;
   }
   async recupera() {
     const db = await base;
     if (!db) return;
     const [ll, vv] = await Promise.all([orden('losas', 'readonly', s => s.getAllKeys(rango(this.nombre))), orden('losas', 'readonly', s => s.getAll(rango(this.nombre)))]);
-    if (!ll?.length || ll.length !== vv?.length) return false;
+    if (!ll.length || ll.length !== vv.length) return false;
     ll.forEach(([, i], j) => { if (i < this.cols * this.filas) this.abre(i, vv[j]); });
     this.sucias.clear();
     return true;
   }
-  olvida() { this.sucias.clear(); return orden('losas', 'readwrite', s => s.delete(rango(this.nombre))); }
+  olvida() { this.sucias.clear(); return Cuadro.olvida(this.nombre); }
 };
 })();
