@@ -11,6 +11,7 @@
    Para Óleo se añade:
    - antes(x0,y0,x1,y1): aviso opcional justo antes de tocar una parte de la superficie. Con él se deshace y se guarda.
    - zoom: cuánto se ha acercado la vista, para dibujar con más detalle.
+   - cuerpo: cuánto se marca el relieve al iluminarlo. En la paleta, menos, para ver bien el color.
    - pasta: cuánta pintura carga el pincel (1 a 4). Con más, deja más cuerpo y dura lo mismo.
    - gira(): el lápiz dice hacia dónde está girado y cuánto se tumba. Tumbado, el pincel apoya la panza. */
 {
@@ -56,8 +57,8 @@ const VS=`#version 300 es
 in vec2 p;out vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}`;
 const FS=`#version 300 es
 precision highp float;in vec2 u;out vec4 o;
-uniform sampler2D C,A,T;uniform vec2 t;uniform vec3 L;uniform float trama,brillo;
-float g(vec2 q){float h=texture(A,q).r;return h*2.6+texture(T,q*t/256.).r*trama*exp(-h*2.2);}
+uniform sampler2D C,A,T;uniform vec2 t;uniform vec3 L;uniform float trama,brillo,cuerpo;
+float g(vec2 q){float h=texture(A,q).r;return h*2.6*cuerpo+texture(T,q*t/256.).r*trama*exp(-h*2.2);}
 void main(){vec2 e=1./t;
   float h=g(u),x=g(u+vec2(e.x,0))-g(u-vec2(e.x,0)),y=g(u+vec2(0,e.y))-g(u-vec2(0,e.y));
   vec3 n=normalize(vec3(-x*.62,-y*.62,1.));
@@ -77,7 +78,7 @@ const TR=(()=>{const r=azar(11),a=new Float32Array(65536),v=Array.from({length:1
     a[y*256+x]=lim(((i+j)&1?fx*(.75+.5*v[i]):fy*(.75+.5*w[j]))*.8+r()*.16,0,1)}return a})();
 
 class Superficie{
-  constructor(cv,W,H,o={}){Object.assign(this,{cv,W,H,trama:o.trama??.5,brillo:o.brillo??.5,luz:[-.62,-.5,.6]});
+  constructor(cv,W,H,o={}){Object.assign(this,{cv,W,H,trama:o.trama??.5,brillo:o.brillo??.5,cuerpo:o.cuerpo??1,luz:[-.62,-.5,.6]});
     this.k=new Float32Array(W*H*C);this.h=new Float32Array(W*H);this.hs=new Float32Array(W*H);this.alto=new Float32Array(W*H);this.zona=null;
     const F=Uint8Array.from({length:B},(_,b)=>Math.round(255*Math.sqrt(refl(o.fondo[b]/o.fondo[B]))));this.base=F;this.sec=new Uint8Array(W*H*B);for(let i=0;i<W*H;i++)this.sec.set(F,i*B);
     this.rgb=new Uint8Array(W*H*4);
@@ -122,7 +123,7 @@ class Superficie{
       g.activeTexture(g.TEXTURE1);g.texSubImage2D(g.TEXTURE_2D,0,x,y,X-x,Y-y,g.RED,g.FLOAT,this.alto);
       for(const p of[g.UNPACK_ROW_LENGTH,g.UNPACK_SKIP_PIXELS,g.UNPACK_SKIP_ROWS])g.pixelStorei(p,0)}
     g.viewport(0,0,this.cv.width,this.cv.height);const l=Math.hypot(...this.luz);g.uniform3f(this.U('L'),this.luz[0]/l,this.luz[1]/l,this.luz[2]/l);
-    g.uniform1f(this.U('trama'),this.trama);g.uniform1f(this.U('brillo'),this.brillo);g.drawArrays(g.TRIANGLES,0,3)}
+    g.uniform1f(this.U('trama'),this.trama);g.uniform1f(this.U('brillo'),this.brillo);g.uniform1f(this.U('cuerpo'),this.cuerpo);g.drawArrays(g.TRIANGLES,0,3)}
   /* un montón de pintura recién salido del tubo */
   monton(x,y,r,q,s=1){const R=azar(s*97),f=[R()*6,R()*6,R()*6];
     for(let j=Math.max(0,y-r*1.4|0);j<Math.min(this.H,y+r*1.4);j++)for(let i=Math.max(0,x-r*1.4|0);i<Math.min(this.W,x+r*1.4);i++){
@@ -169,7 +170,7 @@ class Pincel{
       this.ux=x;this.uy=y}
     this.resto=l-(s-e)}
   paso(x,y,p,f1=1){const s1=mez(1,f1,.75);const S=this.S,{W,H,k,h,zona:Z}=S,{o,v,z,L,q,f}=this,a=this.a??-.6,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx;
-    const I=this.incl,pa=1+(this.pasta-1)*1.6,lar=.34-.12*this.peso+.3*I,R=this.r*(.5+.62*p),n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,rt=S.trama>0?1:.4;
+    const I=this.incl,pa=1+(this.pasta-1)*1.6,lar=.34-.12*this.peso+.3*I,R=this.r*(.5+.62*p),n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,rt=S.trama>0?1:.08;
     if(S.antes){const m=R*((this.pelo?1.7:1.2)+I)+rk*2+4;S.antes(x-m,y-m,x+m,y+m)}
     for(let i=0;i<n;i++){
       const w=o[i]+Math.sin(this.d*.012+f[i])*.035,bx=x+nx*w*R+tx*v[i]*R*lar,by=y+ny*w*R+ty*v[i]*R*lar;

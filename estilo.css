@@ -74,20 +74,17 @@ dialog{max-height:calc(100dvh - 24px);overflow-y:auto}
 dialog p{margin-top:16px;color:var(--s)}
 dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
 
-/* apaisado: la paleta a un lado */
+/* apaisado: la paleta a un lado, con los mandos arriba (abajo, en claude.ai, los tapa su barra) */
 @media(min-aspect-ratio:1/1){
   main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(330px,34vw,440px)}
-  #mesa{display:flex;flex-direction:column;padding-right:env(safe-area-inset-right)}
-  #tabla{order:-1;margin:0 auto}
-  #barra{margin-top:auto}
-  #utiles{bottom:calc(54px + env(safe-area-inset-bottom));width:100%}
-  #cajon{bottom:calc(54px + env(safe-area-inset-bottom));width:100%;max-height:calc(100dvh - 54px);overflow-y:auto}
+  #mesa{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right)}
+  #tabla{margin:0 auto}
+  #utiles,#cajon{top:calc(54px + env(safe-area-inset-top));bottom:auto;width:100%;border-radius:0 0 16px 16px;box-shadow:0 20px 30px -8px #000a}
+  #cajon{max-height:calc(100dvh - 54px);overflow-y:auto}
 }
 /* si cabe, el cajón está siempre abierto */
 @media(min-aspect-ratio:1/1) and (min-height:760px){
   #cajon{display:block;position:static;z-index:auto;box-shadow:none;padding-top:6px}
   #mas{display:none}
-  #barra{margin-top:0;padding-top:12px}
-  #utiles{bottom:auto;top:calc(var(--alto) + 60px);border-radius:0 0 16px 16px;box-shadow:0 20px 30px -8px #000a}
 }
 @media(prefers-reduced-motion:reduce){#voz{transition:none}}

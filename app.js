@@ -11,12 +11,12 @@ const PALETAS = {
   impresionista: { nombre: 'Impresionista', guarda: 'paleta-impresionista', tubos: ['blanco', 'cadmio', 'quinacridona', 'granza', 'ultramar', 'cobalto', 'viridiana'], mezclas: [['cadmio', 'quinacridona'], ['blanco', 'cobalto']] },
   basica: { nombre: 'Básica', guarda: 'paleta', tubos: ['blanco', 'amarillo', 'ocre', 'bermellon', 'laca', 'sombra', 'viridiana', 'ultramar', 'negro'], mezclas: [['amarillo', 'ultramar'], ['blanco', 'bermellon']] },
   zorn: { nombre: 'Zorn', guarda: 'paleta-zorn', tubos: ['blanco', 'ocre', 'bermellon', 'negro'], mezclas: [['ocre', 'negro'], ['blanco', 'bermellon']] }};
-/* tablas donde se mezcla. trama: cuánto agarra; tinte(x, y, alto): luz de cada punto */
+/* tablas donde se mezcla. Con poco brillo y relieve suave, para juzgar el color. trama: cuánto agarra; tinte(x, y, alto): luz de cada punto */
 const TABLAS = {
-  madera: { nombre: 'Madera', color: { ocre: 5, sombra: 3, bermellon: .5, blanco: .7 }, trama: .12, brillo: .6,
+  madera: { nombre: 'Madera', color: { ocre: 5, sombra: 3, bermellon: .5, blanco: .7 }, trama: .12, brillo: .1, cuerpo: .6,
     tinte: (x, y) => .86 + .09 * Math.sin(y * .16 + 2.2 * Math.sin(x * .006 + y * .011) + .8 * Math.sin(x * .017)) + .05 * Math.sin(y * .9 + x * .01) },
   /* cristal sobre un cartón gris cálido, como el de Richard Schmid */
-  cristal: { nombre: 'Cristal', color: { blanco: 5, negro: .42, ocre: .75, sombra: .3 }, trama: 0, brillo: .95,
+  cristal: { nombre: 'Cristal', color: { blanco: 5, negro: .42, ocre: .75, sombra: .3 }, trama: 0, brillo: .1, cuerpo: .6,
     tinte: (x, y, H) => { const b = Math.min(x, PW - 1 - x, y, H - 1 - y); return b < 3 ? 1.35 : b < 9 ? .62 + b * .035 : 1 + .035 * Math.sin((x + y * .7) * .006 + 1) + .03 * Math.max(0, Math.sin((x + y * .7) * .0035 + .4)) ** 12; } }};
 const TELAS = {
   cruda: ['Cruda', { blanco: 12, ocre: .16, sombra: .05 }],
@@ -75,10 +75,10 @@ const altoPaleta = () => { const [w, h] = huecoPaleta(), n = lado.matches ? lim(
 const estrena = id => { const v = $(id), n = v.cloneNode(false); n.removeAttribute('width'); n.removeAttribute('height'); v.replaceWith(n); return n; };
 function ponTabla(n) {
   tabla = TABLAS[n] ? n : 'madera';
-  const { S } = paleta, { color, trama, brillo, tinte } = TABLAS[tabla], q = mezcla(color), H = S.H;
+  const { S } = paleta, { color, trama, brillo, cuerpo, tinte } = TABLAS[tabla], q = mezcla(color), H = S.H;
   const base = Array.from({ length: 8 }, (_, b) => { const k = q[b] / q[8]; return Math.sqrt(1 + k - Math.sqrt(k * k + 2 * k)) * 255; });
   for (let y = 0; y < H; y++) for (let x = 0; x < PW; x++) { const v = Math.sqrt(tinte(x, y, H)); for (let b = 0; b < 8; b++) S.sec[(y * PW + x) * 8 + b] = Math.min(255, base[b] * v); }
-  S.trama = trama; S.brillo = brillo; S.sucio(0, 0, PW, H);
+  S.trama = trama; S.brillo = brillo; S.cuerpo = cuerpo; S.sucio(0, 0, PW, H);
 }
 async function hazPaleta() {
   const vieja = paleta, H = altoPaleta(), cv = estrena('#paleta'), { guarda, tubos: t } = PALETAS[colores], mia = paleta = new Cuadro(cv, guarda, PW, H, { fondo: PIG.blanco });
@@ -126,7 +126,7 @@ const hueco = () => { const s = $('#sitio'), p = parseFloat(getComputedStyle(s).
 const medidas = f => { const [w, h] = hueco(), r = FORMAS[f][1] || lim(w / h, .5, 2); return [Math.round(Math.sqrt(PUNTOS * r)), Math.round(Math.sqrt(PUNTOS / r))]; };
 function encaja() {                             // primero la paleta: el lienzo se queda con lo que sobra
   const t = $('#tabla').style, [pw, ph] = huecoPaleta(), P = paleta.S, a = Math.min(pw, ph * PW / P.H);
-  t.width = a + 'px'; t.height = a * P.H / PW + 'px'; $('#mesa').style.setProperty('--alto', t.height);
+  t.width = a + 'px'; t.height = a * P.H / PW + 'px';
   P.mide();
   if (!lienzo) return;
   const [w, h] = hueco(), { W, H } = lienzo.S, e = Math.min(w / W, h / H), m = $('#marco').style;
