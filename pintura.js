@@ -29,11 +29,14 @@ const ESPECTRO={
   laca:[.20,.18,.09,.055,.10,.44,.70,.80],
   viridiana:[.06,.12,.36,.27,.10,.05,.05,.07],
   naranja:[.05,.05,.055,.12,.55,.80,.86,.88],
+  cadmio:[.05,.05,.07,.36,.86,.90,.91,.91],
+  quinacridona:[.17,.13,.045,.028,.10,.68,.86,.91],
+  granza:[.07,.06,.038,.032,.04,.19,.42,.58],
   sombra:[.04,.045,.055,.08,.115,.14,.16,.18],
   negro:[.046,.046,.043,.040,.037,.036,.036,.036]};
 const ks=R=>Float32Array.from(R,r=>(1-r)*(1-r)/(2*r)),refl=k=>1+k-Math.sqrt(k*k+2*k);
 /* poder cubriente aproximado: 1 tapa, 0 es un cristal */
-const CUBRE={blanco:1,amarillo:.8,ocre:.75,bermellon:1,naranja:.9,ultramar:.5,cobalto:.6,laca:.35,viridiana:.35,sombra:.6,negro:.8};
+const CUBRE={blanco:1,cadmio:.85,quinacridona:.35,granza:.3,amarillo:.8,ocre:.75,bermellon:1,naranja:.9,ultramar:.5,cobalto:.6,laca:.35,viridiana:.35,sombra:.6,negro:.8};
 const PIG=Object.fromEntries(Object.entries(ESPECTRO).map(([n,r])=>[n,Float32Array.from([...ks(r).map(k=>k*CUBRE[n]),CUBRE[n]])]));
 /* bandas -> sRGB lineal, con luz D65 y observador CIE 1931 */
 const M=(()=>{const x=[.1344,.2908,.0049,.2904,.9163,.8544,.1649,.0114],y=[.004,.06,.323,.954,.87,.381,.061,.0041],z=[.6456,1.6692,.272,.0203,.0017,.0002,0,0],

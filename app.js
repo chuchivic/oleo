@@ -4,10 +4,11 @@ const $ = s => document.querySelector(s);
 const { Pincel, Hoja, PIG, mezcla, css, lim, mez } = Pintura;
 
 const NOMBRES = {
-  blanco: 'Blanco', amarillo: 'Amarillo limón', ocre: 'Ocre', bermellon: 'Bermellón', laca: 'Carmín',
+  blanco: 'Blanco de titanio', cadmio: 'Amarillo de cadmio medio', quinacridona: 'Rojo quinacridona', granza: 'Laca de granza oscura', cobalto: 'Azul cobalto', amarillo: 'Amarillo limón', ocre: 'Ocre', bermellon: 'Bermellón', laca: 'Carmín',
   sombra: 'Tierra de sombra', viridiana: 'Verde viridiana', ultramar: 'Azul ultramar', negro: 'Negro'};
 /* paletas de color. mezclas: las dos que salen empezadas. guarda: con qué nombre se guardan en el aparato */
 const PALETAS = {
+  impresionista: { nombre: 'Impresionista', guarda: 'paleta-impresionista', tubos: ['blanco', 'cadmio', 'quinacridona', 'granza', 'ultramar', 'cobalto', 'viridiana'], mezclas: [['cadmio', 'quinacridona'], ['blanco', 'cobalto']] },
   basica: { nombre: 'Básica', guarda: 'paleta', tubos: ['blanco', 'amarillo', 'ocre', 'bermellon', 'laca', 'sombra', 'viridiana', 'ultramar', 'negro'], mezclas: [['amarillo', 'ultramar'], ['blanco', 'bermellon']] },
   zorn: { nombre: 'Zorn', guarda: 'paleta-zorn', tubos: ['blanco', 'ocre', 'bermellon', 'negro'], mezclas: [['ocre', 'negro'], ['blanco', 'bermellon']] }};
 /* tablas donde se mezcla. trama: cuánto agarra; tinte(x, y, alto): luz de cada punto */
@@ -33,7 +34,7 @@ const UTILES = {
   peine: { nombre: 'Cuña de peine', ancho: 2.4, u: new Hoja('peine') },
   mellada: { nombre: 'Cuña mellada', ancho: 2.4, u: new Hoja('mellada') }};
 let util = 'pincel', pincel = UTILES.pincel.u;
-let lienzo, paleta, tela = 'cruda', luz = 218, colores = 'basica', tabla = 'madera';
+let lienzo, paleta, tela = 'cruda', luz = 218, colores = 'impresionista', tabla = 'madera';
 
 /* ---------- avisos ---------- */
 let reloj = 0;
@@ -344,7 +345,7 @@ const muestrario = () => {
   $('#tablas').innerHTML = '<legend>Dónde mezclas</legend>' + Object.entries(TABLAS).map(([n, t]) => op('tabla', n, t.nombre, `<i class="${n}" style="background-color:${css(mezcla(t.color))}"></i>`, n === tabla)).join('');
 };
 $('#paletas').onclick = () => { cierraCajon(); muestrario(); $('#elige').showModal(); };
-$('#colores').onchange = e => { colores = e.target.value; recuerda('colores', colores); hazPaleta(); };
+$('#colores').onchange = e => { colores = e.target.value; recuerda('color', colores); hazPaleta(); };
 $('#tablas').onchange = e => { ponTabla(e.target.value); recuerda('tabla', tabla); };
 $('#limpiar').onclick = () => { paleta.S.limpia(); paleta.olvida(); montones(); $('#elige').close(); };
 
@@ -386,7 +387,7 @@ addEventListener('keydown', e => {
 (async () => {
   luz = +(recuerda('luz') ?? 218); $('#luz').value = luz;
   $('#volver').hidden = !/github\.io$|^localhost$|^127\./.test(location.hostname);
-  const c = recuerda('colores'), d = await Cuadro.datos.lee('lienzo');
+  const c = recuerda('color'), d = await Cuadro.datos.lee('lienzo');
   if (PALETAS[c]) colores = c;
   if (TABLAS[recuerda('tabla')]) tabla = recuerda('tabla');
   if (d?.W) await Cuadro.datos.pon('vista-paleta', true);

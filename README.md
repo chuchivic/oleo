@@ -6,7 +6,7 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - **Útiles** (toca el círculo de color): pincel, espátula y tres cuñas de silicona: lisa, de peine y mellada. Un golpe seco con la hoja levanta crestas.
 - **Lápiz:** presión, inclinación y giro. Tumbarlo apoya la panza del pincel; al girar la mano, gira el pincel o la hoja. Si el lápiz informa de su propio giro, manda ese.
 - **Zoom** con dos dedos o con la rueda del ratón. El botón `×2` vuelve al cuadro entero.
-- **Paleta:** colores (básica o Zorn) y dónde mezclas (madera, o cristal sobre gris). Cada una guarda sus mezclas.
+- **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (madera, o cristal sobre gris). Cada una guarda sus mezclas.
 - **Secar** deja lo pintado como fondo. **Raspar** quita la pintura y deja la mancha. **Guardar imagen** descarga un PNG al doble de tamaño. El cuadro se guarda solo en el aparato.
 - **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `P` pincel, `E` espátula, `C` cuñas, `T` trapo, `Ctrl+Z` deshacer.
 
