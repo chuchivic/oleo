@@ -1,7 +1,7 @@
 /* Óleo: un lienzo, un pincel y una paleta. El motor está en pintura.js; deshacer y guardar, en cuadro.js. */
 {
 const $ = s => document.querySelector(s);
-const { Pincel, Hoja, PIG, mezcla, css, lim, mez } = Pintura;
+const { Pincel, Hoja, Trapo, PIG, mezcla, css, lim, mez } = Pintura;
 
 const NOMBRES = {
   blanco: 'Blanco de titanio', cadmio: 'Amarillo de cadmio medio', quinacridona: 'Rojo quinacridona', granza: 'Laca de granza oscura', cobalto: 'Azul cobalto', amarillo: 'Amarillo limón', ocre: 'Ocre', bermellon: 'Bermellón', laca: 'Carmín',
@@ -35,9 +35,10 @@ const UTILES = {
   espatula: { nombre: 'Espátula', ancho: 1.5, u: new Hoja('espatula') },
   lisa: { nombre: 'Cuña lisa', ancho: 2.4, u: new Hoja('lisa') },
   peine: { nombre: 'Cuña de peine', ancho: 2.4, u: new Hoja('peine') },
-  mellada: { nombre: 'Cuña mellada', ancho: 2.4, u: new Hoja('mellada') }};
+  mellada: { nombre: 'Cuña mellada', ancho: 2.4, u: new Hoja('mellada') },
+  trapo: { nombre: 'Trapo', ancho: 1.5, u: new Trapo }};
 let util = 'pincel', pincel = UTILES.pincel.u, trementina = false;
-const esHoja = () => pincel instanceof Hoja;
+const esHoja = () => pincel instanceof Hoja, esTrapo = () => pincel instanceof Trapo, esPincel = () => !esHoja() && !esTrapo();
 let lienzo, paleta, tela = 'cruda', luz = 218, colores = 'impresionista', tabla = 'cristal';
 
 /* ---------- avisos ---------- */
@@ -54,15 +55,15 @@ const mira = () => {
   p.style.setProperty('--m', c * (pincel.pasta - 1) / 3 * 100 + '%');
   p.classList.toggle('lleva', lleva);
   p.firstChild.style.background = lleva ? css(pincel.color()) : '';
-  p.setAttribute('aria-label', lleva ? `${UTILES[util].nombre}: queda un ${Math.round(c * 100)} % de pintura. Cambiar de útil` : `${UTILES[util].nombre} sin pintura. Cambiar de útil`);
+  p.setAttribute('aria-label', esTrapo() ? 'Trapo. Cambiar de útil' : lleva ? `${UTILES[util].nombre}: queda un ${Math.round(c * 100)} % de pintura. Cambiar de útil` : `${UTILES[util].nombre} sin pintura. Cambiar de útil`);
 };
 /* un toque coge lo normal. Otro toque en el mismo montón, o quedarse quieto encima, coge más */
 let ultimo = null, creciendo = 0;
 const carga = (n, pasta) => { pincel.pasta = lim(pasta, 1, 4); pincel.moja(PIG[n], 1.05); mira(); di(NOMBRES[n] + (pasta < 1.5 ? '' : pasta < 2.5 ? ', más pasta' : pasta < 3.8 ? ', mucha pasta' : ', a tope de pasta'), 1200); };
-const coge = n => { carga(n, ultimo === n ? pincel.pasta + 1 : 1); ultimo = n; };
+const coge = n => { if (esTrapo()) { di('El trapo no coge color. Cambia a un pincel.'); return; } carga(n, ultimo === n ? pincel.pasta + 1 : 1); ultimo = n; };
 const paraDeCrecer = () => { clearInterval(creciendo); creciendo = 0; };
 const crece = n => { paraDeCrecer(); const t = performance.now(); creciendo = setInterval(() => { if (performance.now() - t < 350) return; carga(n, pincel.pasta + .12); if (pincel.pasta >= 4) paraDeCrecer(); }, 60); };
-const elige = n => { util = n; pincel = UTILES[n].u; ultimo = null; for (const b of document.querySelectorAll('#utiles button')) b.setAttribute('aria-pressed', b.dataset.n === n); $('#pincel').classList.toggle('hoja', esHoja()); $('#pincel').dataset.n = n; $('#trementina').disabled = esHoja(); mira(); };
+const elige = n => { util = n; pincel = UTILES[n].u; ultimo = null; for (const b of document.querySelectorAll('#utiles button')) b.setAttribute('aria-pressed', b.dataset.n === n); $('#pincel').classList.toggle('hoja', esHoja()); $('#pincel').dataset.n = n; $('#trementina').disabled = !esPincel(); $('#trapo').disabled = esTrapo(); mira(); };
 
 /* ---------- paleta ---------- */
 const PW = 800, LOSA = 64;
@@ -223,12 +224,12 @@ function mano(cuadro, cv, pal) {
   const abre = (x, y, p, i = null) => {
     cierraCajon();
     pincel.incl = i;
-    const m = pal && enMonton(x, y);
+    const m = pal && !esTrapo() && enMonton(x, y);
     if (m) { coge(m); crece(m); } else ultimo = null;
     pincel.golpea = !m;
-    pincel.agua = trementina && !pal && !esHoja();
+    pincel.agua = trementina && !pal && esPincel();
     if (pal && !$('#limpiar').dataset.si) limpiable();
-    if (!pal) { if (!esHoja() && pincel.carga < .04) di('El pincel va seco: arrastra, pero no pinta. Coge color.'); else calla(); lienzo.orea(pincel.agua ? SECA : 0); cuadro.empieza(pincel.agua); antes = pincel.estado(); const t0 = performance.now(); trazo = { tipo, anula, breve: () => performance.now() - t0 < 500 || pincel.d < 14 * escala() }; }
+    if (!pal) { if (esPincel() && pincel.carga < .04) di('El pincel va seco: arrastra, pero no pinta. Coge color.'); else calla(); lienzo.orea(pincel.agua || esTrapo() ? SECA : 0); cuadro.empieza(pincel.agua, esTrapo()); antes = pincel.estado(); const t0 = performance.now(); trazo = { tipo, anula, breve: () => performance.now() - t0 < 500 || pincel.d < 14 * escala() }; }
     pincel.baja(S, x, y, p, Math.max(1.2, radio() * escala()));
     v = p; ux = x; uy = y; ut = performance.now();
   };
@@ -295,6 +296,7 @@ const HUELLAS = {
   plano: (R, g, I) => barra(-R, R, Math.max(g, R * (.13 + .26 * I))),
   redondo: (R, g) => ovalo(Math.max(R, g), Math.max(R, g)),
   abanico: (R, g) => { const t = Math.max(g, R * .1), y = R * .2; return `M${-R} ${-y - t}Q0 ${y * 3 - t} ${R} ${-y - t}V${-y + t}Q0 ${y * 3 + t} ${-R} ${-y + t}Z`; }};
+HUELLAS.trapo = R => 'M' + Array.from({ length: 28 }, (_, i) => { const t = i / 28 * 2 * Math.PI, b = R * pincel.borde(t); return `${(b * Math.cos(t)).toFixed(2)} ${(b * Math.sin(t)).toFixed(2)}`; }).join('L') + 'Z';
 /* espátula y cuñas: el filo, con los dientes que tocan de verdad */
 const dientes = (R, g) => {
   const t = pincel.toca, n = t.length; let d = '';
@@ -305,10 +307,10 @@ const dientes = (R, g) => {
 function punta(x, y, i) {
   const v = $('#punta'), q = v.style, F = pincel.forma, hoja = esHoja(), I = i || 0, z = vista.z;
   if (x === undefined) { q.opacity = 0; return; }
-  const p = pincel.S ? pincel.p : .6, R = radio() / z * (hoja ? 1 : (F ? F.ancho(p) : .5 + .62 * p) * (1 + (F ? F.tumba : .7) * I));
+  const p = pincel.S ? pincel.p : .6, R = radio() / z * (hoja || esTrapo() ? 1 : (F ? F.ancho(p) : .5 + .62 * p) * (1 + (F ? F.tumba : .7) * I));
   const d = hoja ? dientes(R, 2.5 / z) : HUELLAS[util](R, 2 / z, I);
   for (const l of v.children) l.setAttribute('d', d);
-  q.transform = `translate(${x / lienzo.S.W * $('#marco').clientWidth}px,${y / lienzo.S.H * $('#marco').clientHeight}px) rotate(${(pincel.a ?? pincel.ult ?? (hoja ? -.6 : -Math.PI / 2)) - Math.PI / 2}rad)`; q.opacity = 1;
+  q.transform = `translate(${x / lienzo.S.W * $('#marco').clientWidth}px,${y / lienzo.S.H * $('#marco').clientHeight}px) rotate(${esTrapo() ? 0 : (pincel.a ?? pincel.ult ?? (hoja ? -.6 : -Math.PI / 2)) - Math.PI / 2}rad)`; q.opacity = 1;
 }
 
 /* ---------- guardar en el aparato ---------- */
@@ -323,7 +325,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) guard
 $('#ancho').value = recuerda('ancho') ?? 42;
 let tp = 0;
 $('#ancho').oninput = () => { recuerda('ancho', $('#ancho').value); { const a = $('#sitio').getBoundingClientRect(), b = $('#marco').getBoundingClientRect(); punta((a.left + a.width / 2 - b.left) / b.width * lienzo.S.W, (a.top + a.height / 2 - b.top) / b.height * lienzo.S.H); } clearTimeout(tp); tp = setTimeout(punta, 700); };
-$('#trapo').onclick = () => { pincel.trapo(); ultimo = null; mira(); di(!esHoja() ? 'Pincel limpio. Pásalo por la pintura fresca para fundirla.' : 'Limpia. Pásala por la pintura fresca.'); };
+/* este botón limpia el pincel; el trapo que frota el lienzo es un útil */
+$('#trapo').onclick = () => { pincel.trapo(); ultimo = null; mira(); di(esPincel() ? 'Pincel limpio. Pásalo por la pintura fresca para fundirla.' : 'Limpia. Pásala por la pintura fresca.'); };
 /* trementina: la pintura va magra. Se queda en un velo y se seca sola, para pintar encima sin arrastrar */
 const SECA = 2500;                              // lo que tarda en secar, en milisegundos
 let ta = 0;
@@ -335,7 +338,7 @@ $('#trementina').onclick = () => {
   trementina = !trementina; $('#trementina').setAttribute('aria-pressed', trementina); cierraCajon();
   di(trementina ? 'Con trementina: capas finas que secan en segundos.' : 'Sin trementina: pintura con cuerpo, encima de lo seco.', 3200);
 };
-const DICE = { pincel: 'Lengua de gato. Sirve para todo.', plano: 'Plano. Trazo ancho de bordes limpios.', redondo: 'Redondo. Suave, línea fina; fuerte, se abre.', abanico: 'Abanico. Hierba, hojas y fundidos.', espatula: 'Espátula. Suave, deja pasta; fuerte, raspa.', lisa: 'Cuña lisa. Arrastra la pintura fresca.', peine: 'Cuña de peine. Abre surcos.', mellada: 'Cuña mellada. Cada pasada sale distinta.' };
+const DICE = { pincel: 'Lengua de gato. Sirve para todo.', plano: 'Plano. Trazo ancho de bordes limpios.', redondo: 'Redondo. Suave, línea fina; fuerte, se abre.', abanico: 'Abanico. Hierba, hojas y fundidos.', espatula: 'Espátula. Suave, deja pasta; fuerte, raspa.', lisa: 'Cuña lisa. Arrastra la pintura fresca.', peine: 'Cuña de peine. Abre surcos.', mellada: 'Cuña mellada. Cada pasada sale distinta.', trapo: 'Trapo. Frota para sacar luces.' };
 $('#pincel').onclick = () => { const si = !$('#utiles').classList.contains('si'); cierraCajon(); $('#utiles').classList.toggle('si', si); $('#pincel').setAttribute('aria-expanded', si); };
 $('#utiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; elige(b.dataset.n); cierraCajon(); di(DICE[util]); };
 const deshace = () => { if (lienzo.abierto) return; if (lienzo.deshace()) guardaLuego(); botones(); airea(); };
@@ -403,7 +406,7 @@ $('#otro').onclose = async () => {
   apunta();
 };
 
-/* atajos: 1 a 9 y 0 colores, + y − grosor, P pinceles, E espátula, C cuñas, T trapo, M trementina, Ctrl+Z deshacer */
+/* atajos: 1 a 9 y 0 colores, + y − grosor, P pinceles, E espátula, C cuñas, T trapo, X enjuagar, M trementina, Ctrl+Z deshacer */
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); deshace(); return; }
@@ -411,7 +414,8 @@ addEventListener('keydown', e => {
   const n = /^\d$/.test(e.key) && tubos()[(+e.key || 10) - 1];
   if (n) coge(n);
   else if (e.key === '+' || e.key === '-') { $('#ancho').value = +$('#ancho').value + (e.key === '+' ? 6 : -6); $('#ancho').oninput(); }
-  else if (e.key === 't') $('#trapo').click();
+  else if (e.key === 't') { elige('trapo'); di(DICE.trapo); }
+  else if (e.key === 'x') $('#trapo').click();
   else if (e.key === 'm') $('#trementina').click();
   else if (e.key === 'p') { elige({ pincel: 'plano', plano: 'redondo', redondo: 'abanico' }[util] || 'pincel'); di(DICE[util]); }
   else if (e.key === 'e') elige('espatula');

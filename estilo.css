@@ -28,13 +28,14 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 #mesa{position:relative;background:var(--mesa);padding-bottom:env(safe-area-inset-bottom)}
 #barra{display:grid;grid-template-columns:44px minmax(60px,1fr) auto auto auto;gap:8px;align-items:center;padding:5px 12px}
 #barra svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#deshacer{padding:6px 10px}
+#barra button:not(#pincel){padding:6px 10px}
 /* el aro blanco es la pintura que queda; el amarillo, la pasta de más; dentro, el color que lleva */
 #pincel{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:radial-gradient(#211f1d 0 17px,#0000 17.5px),conic-gradient(var(--a) var(--m,0%),var(--t) 0 var(--q,0%),#ffffff24 0)}
 #pincel i{width:26px;height:26px;border-radius:50%;border:1.5px dashed #ffffff50}
 #pincel.lleva i{border:0}
 #pincel.hoja i{width:28px;height:12px;border-radius:3px;rotate:-35deg}
 #pincel[data-n=plano] i{width:26px;height:16px;border-radius:3px}
+#pincel[data-n=trapo] i{border:0;border-radius:9px 5px 10px 6px;rotate:12deg;background:var(--t)}
 #pincel[data-n=redondo] i{width:16px;height:16px}
 #pincel[data-n=abanico] i{width:28px;height:14px;border-radius:3px 3px 28px 28px}
 #tabla{position:relative;margin:auto}
@@ -47,7 +48,7 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 #tubos{position:absolute;inset:0;pointer-events:none}
 #tubos button{position:absolute;translate:-50% -50%;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:none}
 
-#utiles{position:absolute;left:0;bottom:100%;z-index:2;width:min(100%,480px);display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a}
+#utiles{position:absolute;left:0;bottom:100%;z-index:2;width:min(100%,480px);display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a}
 #utiles.si{display:grid}
 #utiles button{display:grid;justify-items:center;align-content:start;gap:4px;min-height:76px;padding:9px 2px 8px;font-size:15px;line-height:1.1}
 #utiles button[aria-pressed=true]{background:var(--t);color:var(--mesa)}

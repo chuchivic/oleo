@@ -136,5 +136,60 @@ class Hoja extends Pincel {
     S.sucio(x - E, y - E, x + E, y + E);
   }
 }
+/* Trapo: se lleva la pintura en vez de ponerla. La fresca la levanta casi entera y deja la mancha en los poros;
+   la aguada seca la va aclarando hasta lo que había debajo (bajo). Lo secado a propósito ya no sale.
+   El trapo va arrugado: unas arrugas frotan más que otras y el borde no es redondo. */
+const TM = 96;                                  // lado de la plantilla de arrugas
+class Trapo extends Pincel {
+  constructor() { super(); Object.assign(this, { salto: 4, m: [1, 2, 3], r2: azar(Date.now() + 7), q: new Float32Array(C), huella: new Float32Array(TM * TM) }); }
+  get carga() { return 0; }
+  moja() {}
+  trapo() {}
+  estado() { return null; }
+  vuelve() { this.S = null; }
+  borde(t) { const [a, b, c] = this.m; return .86 + .09 * Math.sin(t * 2 + a) + .06 * Math.sin(t * 3 + b) + .04 * Math.sin(t * 5 + c); }
+  baja(S, x, y, p, R) {
+    const r = this.r2;
+    this.m = [r() * 6.3, r() * 6.3, r() * 6.3]; this.q.fill(0); this.q[C - 1] = -1;
+    /* cuánto frota cada punto del trapo: se calcula una vez por pasada */
+    for (let j = 0; j < TM; j++) for (let i = 0; i < TM; i++) {
+      const u = (i + .5) / TM * 2.1 - 1.05, v = (j + .5) / TM * 2.1 - 1.05, e = lim((this.borde(Math.atan2(v, u)) - Math.hypot(u, v)) / .22, 0, 1);
+      this.huella[j * TM + i] = e && e * (.25 + 1.5 * ruido(u * 5 + this.m[0] * 9, v * 5 + this.m[1] * 9) ** 1.4);
+    }
+    Object.assign(this, { S, r: R, a: null, x, y, mx: x, my: y, p, resto: 0, d: 0, ux: null, uy: null });
+  }
+  sube() {
+    if (this.S && this.d < 2) for (let i = 0; i < 12; i++) this.paso(this.x, this.y, this.p);   // apretar sin frotar
+    else super.sube();
+    this.S = null;
+  }
+  paso(x, y, p, f1 = 1) {
+    const S = this.S, { W, H, h, k, sec, bajo } = S, { r: R, q, huella } = this, E = R * 1.05, g1 = TM / (2 * E), poros = S.trama > 0;
+    S.antes?.(x - E, y - E, x + E, y + E);
+    const fuerza = 4.2 * p ** 1.4 * lim(R * .07, 1, this.salto) / R * f1;
+    let s = 0; const nuevo = new Float32Array(C);
+    for (let Y = Math.max(1, Math.ceil(y - E)); Y < Math.min(H - 1, y + E); Y++) for (let X = Math.max(1, Math.ceil(x - E)); X < Math.min(W - 1, x + E); X++) {
+      const j = Y * W + X, hj = h[j];
+      if (!hj && !(bajo && (sec[j * 8 + 3] !== bajo[j * 8 + 3] || sec[j * 8] !== bajo[j * 8] || sec[j * 8 + 6] !== bajo[j * 8 + 6]))) continue;    // tela limpia
+      const e = huella[((Y - y + E) * g1 | 0) * TM + ((X - x + E) * g1 | 0)];
+      if (!e) continue;
+      const tr = TR[(Y & 255) * 256 + (X & 255)], t = 1 - Math.exp(-fuerza * e * (poros ? .5 + tr : 1));
+      if (hj > 0) {
+        const queda = S.trama > .3 ? .003 * (1.5 - tr) ** 2 : 0, J = j * C;      // en los poros de la tela no entra
+        if (hj > queda) {
+          const saca = (hj - queda) * t;
+          h[j] = hj - saca; s += saca;
+          for (let b = 0; b < C; b++) nuevo[b] += k[J + b] * saca;
+          if (q[C - 1] > 0) for (let b = 0; b < C; b++) k[J + b] += (q[b] - k[J + b]) * t * .25;      // corre un poco el color
+        }
+        if (h[j] < .0006) h[j] = 0;
+      }
+      if (bajo) for (let i = j * 8, n = i + 8; i < n; i++) { const g = bajo[i] - sec[i]; if (g) sec[i] = Math.floor(sec[i] + g * t * .85 + Math.random()); }
+    }
+    if (s > 1e-3) { const g = q[C - 1] > 0 ? .3 : 1; for (let b = 0; b < C; b++) q[b] += (nuevo[b] / s - q[b]) * g; }
+    S.sucio(x - E, y - E, x + E, y + E);
+  }
+}
+Pintura.Trapo = Trapo;
 Pintura.Hoja = Hoja;
 }

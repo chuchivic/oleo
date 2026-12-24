@@ -4,7 +4,7 @@
 window.Cuadro = (() => {
 const { Superficie, lim } = Pintura;
 const L = 64, B = 8, C = 9, TOPE = 80e6;   // memoria máxima para deshacer, en bytes
-const ANCHO = { k: C, h: 1, hs: 1, sec: B, fresco: 1 };
+const ANCHO = { k: C, h: 1, hs: 1, sec: B, bajo: B, fresco: 1 };
 const TIC = 500;                           // reloj de la aguada, en milisegundos
 
 /* ---- almacén ---- */
@@ -47,8 +47,9 @@ return class Cuadro {
     this.sucias = new Set();
     this.frescas = new Set();   // losas con aguada sin secar
     this.magro = false;         // ¿la pincelada de ahora lleva trementina?
-    if (o.aguada) this.S.fresco = new Uint16Array(W * H);
-    this.pinta = o.aguada ? ['h', 'k', 'fresco'] : ['h', 'k'];
+    /* bajo: el fondo sin las aguadas, que es hasta donde puede limpiar el trapo */
+    if (o.aguada) { this.S.fresco = new Uint16Array(W * H); this.S.bajo = this.S.sec.slice(); }
+    this.pinta = this.campos = o.aguada ? ['h', 'k', 'fresco'] : ['h', 'k'];
     this.S.antes = (x0, y0, x1, y1) => this.antes(x0, y0, x1, y1);
   }
 
@@ -86,13 +87,14 @@ return class Cuadro {
     for (let y = f(y0); y <= f(y1); y++) for (let x = c(x0); x <= c(x1); x++) {
       const i = y * this.cols + x;
       this.sucias.add(i);
-      if (this.abierto && !this.abierto.has(i)) this.abierto.set(i, this.copia(i, this.pinta));
+      if (this.abierto && !this.abierto.has(i)) this.abierto.set(i, this.copia(i, this.campos));
       if (this.magro) this.frescas.add(i);
     }
   }
 
   /* ---- deshacer ---- */
-  empieza(magro = false) { this.magro = magro; this.S.reloj = this.ahora(); this.abierto = new Map(); }
+  /* magro: con trementina · frota: con el trapo, que también cambia el fondo */
+  empieza(magro = false, frota = false) { this.magro = magro; this.campos = frota ? [...this.pinta, 'sec', 'hs'] : this.pinta; this.S.reloj = this.ahora(); this.abierto = new Map(); }
   acaba() {
     const m = this.abierto;
     this.abierto = null;
@@ -154,12 +156,13 @@ return class Cuadro {
     for (const [i, r] of m) this.repone(i, r);
     return true;
   }
-  seca() { this.orea(); this.seco = true; this.entero(['h', 'hs', 'sec'], S => S.seca()); }
+  seca() { this.orea(); this.seco = true; this.entero(['h', 'hs', 'sec', 'bajo'].filter(c => this.S[c]), S => { S.seca(); S.bajo?.set(S.sec); }); }
   raspa() { this.orea(); this.entero(['h'], S => S.raspa()); }
 
   /* ---- guardar: cada banda en un byte (raíz de la reflectancia), el grosor en dos ---- */
   empaqueta(i) {
-    const r = this.copia(i, this.seco ? ['h', 'k', 'hs', 'sec'] : ['h', 'k']), o = { sec: r.sec, hs: r.hs };
+    const r = this.copia(i, this.seco ? ['h', 'k', 'hs', 'sec', 'bajo'].filter(c => this.S[c]) : ['h', 'k']), o = { sec: r.sec, hs: r.hs };
+    if (r.bajo?.some((v, j) => v !== r.sec[j])) o.bajo = r.bajo;
     if (r.h) {
       const c = new Uint8Array(L * L * C), h = new Uint16Array(L * L);
       for (let p = 0; p < L * L; p++) if (r.h[p] > 0) {
@@ -182,7 +185,7 @@ return class Cuadro {
         for (let b = 0; b < B; b++) { const R = (Math.max(1, o.c[p * C + b]) / 255) ** 2; r.k[p * C + b] = (1 - R) ** 2 / (2 * R) * s; }
       }
     }
-    if (o.sec) { r.sec = o.sec; r.hs = o.hs; this.seco = true; }
+    if (o.sec) { r.sec = o.sec; r.hs = o.hs; if (this.S.bajo) r.bajo = o.bajo || o.sec; this.seco = true; }
     this.repone(i, r);
   }
   async guarda() {
