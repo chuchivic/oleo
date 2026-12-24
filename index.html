@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Óleo</title>
-<meta name="claude:search" content="Aplicación para pintar al óleo en el navegador. Se coge color de los montones de pintura, se mezcla en una paleta de madera o de cristal y se pinta en un lienzo con cuatro pinceles de cerdas (lengua de gato, plano, redondo y abanico) que se cargan, se agotan, arrastran la pintura fresca y dejan relieve, o con una espátula y cuñas de silicona. Responde a la presión y la inclinación del lápiz. Hay varias paletas de color y zoom con dos dedos. Se puede secar, raspar, deshacer, mover la luz y guardar la imagen.">
+<meta name="claude:search" content="Aplicación para pintar al óleo en el navegador. Se coge color de los montones de pintura, se mezcla en una paleta de madera o de cristal y se pinta en un lienzo con cuatro pinceles de cerdas (lengua de gato, plano, redondo y abanico) que se cargan, se agotan, arrastran la pintura fresca y dejan relieve, o con una espátula y cuñas de silicona. Responde a la presión y la inclinación del lápiz. Hay varias paletas de color y zoom con dos dedos. Con trementina, la pintura queda en capas finas que secan en segundos, para trabajar graso sobre magro. Se puede secar, raspar, deshacer, mover la luz y guardar la imagen.">
 <meta name="description" content="Un lienzo, pinceles y una paleta. Coge color, mézclalo y pinta.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34322f">
@@ -27,7 +27,7 @@
       <button id="deshacer" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
       <button id="mas" aria-expanded="false" aria-controls="cajon">Más</button>
     </div>
-    <div id="tabla"><canvas id="paleta" role="img" aria-label="Paleta con los montones de pintura y sitio para mezclar"></canvas><div id="tubos" role="group" aria-label="Coger color"></div><button id="limpiar">Limpiar</button></div>
+    <div id="tabla"><canvas id="paleta" role="img" aria-label="Paleta con los montones de pintura y sitio para mezclar"></canvas><div id="tubos" role="group" aria-label="Coger color"></div><div id="orilla"><button id="trementina" aria-pressed="false">Trementina</button><button id="limpiar">Limpiar</button></div></div>
     <div id="utiles" role="group" aria-label="Útil">
       <button data-n="pincel" aria-pressed="true"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M9 10h8v7c0 3-2 5-4 5s-4-2-4-5z"/></svg>Lengua de gato</button>
       <button data-n="plano" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M8 10h10v11H8zM11.3 14v7M14.7 14v7"/></svg>Plano</button>

@@ -14,6 +14,8 @@
    - cuerpo: cuánto se marca el relieve al iluminarlo. En la paleta, menos, para ver bien el color.
    - pasta: cuánta pintura carga el pincel (1 a 4). Con más, deja más cuerpo y dura lo mismo.
    - incl: cuánto se tumba el lápiz (0 de pie, 1 tumbado; null si no hay lápiz). Tumbado, el pincel apoya la panza y abre más.
+   - agua: el pincel va con trementina. Deja una aguada fina, sin relieve, y apunta en fresco cuándo se dio cada punto.
+   - fresco: opcional; por cada punto, el instante (reloj) de la aguada que aún no ha secado. Cuadro se encarga de secarla.
    - formas de pincel: new Pincel('plano' | 'redondo' | 'abanico'). Sin forma, la lengua de gato de siempre. */
 {
 const B=8,C=9,lim=(v,a,b)=>v<a?a:v>b?b:v,mez=(a,b,t)=>a+(b-a)*t;
@@ -78,6 +80,7 @@ const TR=(()=>{const r=azar(11),a=new Float32Array(65536),v=Array.from({length:1
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=x>>2,j=y>>2,fx=Math.sin(((x&3)+.5)/4*Math.PI),fy=Math.sin(((y&3)+.5)/4*Math.PI);
     a[y*256+x]=lim(((i+j)&1?fx*(.75+.5*v[i]):fy*(.75+.5*w[j]))*.8+r()*.16,0,1)}return a})();
 
+const T8=new Uint8Array(B);
 class Superficie{
   constructor(cv,W,H,o={}){Object.assign(this,{cv,W,H,trama:o.trama??.5,brillo:o.brillo??.5,cuerpo:o.cuerpo??1,luz:[-.62,-.5,.6]});
     this.k=new Float32Array(W*H*C);this.h=new Float32Array(W*H);this.hs=new Float32Array(W*H);this.alto=new Float32Array(W*H);this.zona=null;
@@ -109,9 +112,9 @@ class Superficie{
       for(let b=0;b<B;b++){const R=this.capa(i,b);r+=m0[b]*R;v+=m1[b]*R;a+=m2[b]*R}
       alto[i]=h[i]+hs[i];rgb[n]=GAMMA[lim(r,0,1)*4096|0];rgb[n+1]=GAMMA[lim(v,0,1)*4096|0];rgb[n+2]=GAMMA[lim(a,0,1)*4096|0];rgb[n+3]=255}}
   /* deja secar: lo pintado pasa a ser fondo */
-  seca(relieve=.55){const{W,H,h,hs,sec}=this,t=new Uint8Array(B);
-    for(let i=0;i<W*H;i++)if(h[i]>.002){for(let b=0;b<B;b++)t[b]=Math.round(255*Math.sqrt(lim(this.capa(i,b),0,1)));sec.set(t,i*B);hs[i]=hs[i]*.4+h[i]*relieve;h[i]=0}
-    this.sucio(0,0,W,H)}
+  seca(relieve=.55){for(let i=0;i<this.h.length;i++)if(this.h[i]>.002)this.fija(i,this.hs[i]*.4+this.h[i]*relieve);this.sucio(0,0,this.W,this.H)}
+  /* seca un solo punto; r: el relieve que queda */
+  fija(i,r){for(let b=0;b<B;b++)T8[b]=Math.round(255*Math.sqrt(lim(this.capa(i,b),0,1)));this.sec.set(T8,i*B);this.hs[i]=r;this.h[i]=0}
   /* guarda y repone el estado entero, para tener varios cuadros en un mismo lienzo */
   saca(){const{k,h,hs,sec,zona}=this;return{k,h,hs,sec,zona}}
   mete(e){Object.assign(this,e);this.s=null;this.sucio(0,0,this.W,this.H)}
@@ -154,7 +157,7 @@ const FORMAS={
 class Pincel{
   constructor(forma){this.forma=FORMAS[forma]||null;const r=azar(5);this.o=new Float32Array(N);this.v=new Float32Array(N);this.z=new Float32Array(N);this.L=new Float32Array(N);this.q=new Float32Array(N*C).fill(.05);this.f=new Float32Array(N);
     for(let i=0;i<N;i++){this.o[i]=lim(((i*.61803)%1)*2-1+(r()-.5)*.03,-1,1);this.v[i]=(r()*2-1)*Math.sqrt(1-this.o[i]**2*.8);this.z[i]=r();this.f[i]=r()*6.28;if(this.forma){const[a,b,c]=this.forma.cerdas(i,r);this.o[i]=a;this.v[i]=b;if(c!=null)this.f[i]=c}}
-    this.R=22;this.suelta=null;this.pasta=1;this.salto=2.2;this.incl=null}
+    this.R=22;this.suelta=null;this.pasta=1;this.salto=2.2;this.incl=null;this.agua=false}
   /* para arrepentirse de una pincelada */
   estado(){return[this.L.slice(),this.q.slice(),this.pasta]}
   vuelve(s){this.S=null;this.L.set(s[0]);this.q.set(s[1]);this.pasta=s[2]}
@@ -182,7 +185,7 @@ class Pincel{
       this.ux=x;this.uy=y}
     this.resto=l-(s-e)}
   paso(x,y,p,f1=1){const s1=mez(1,f1,.75);const S=this.S,{W,H,k,h,zona:Z}=S,{o,v,z,L,q,f}=this,a=this.a??-.6,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx;
-    const I=this.incl||0,pa=1+(this.pasta-1)*1.6,F=this.forma,lar=F?F.lar+(1-F.lar)*.3*I:.34+.3*I,R=F?this.r*F.ancho(F.punta?p*lim(.25+this.d/(this.r*1.8),0,1):p)*(1+F.tumba*I):this.r*(.5+.62*p)*(1+.7*I),deja=F?F.deja:1,toca=F?F.toca:0,salta=F&&F.salta||0,ds=this.d/this.r,n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,rt=S.trama>0?1:.08;
+    const I=this.incl||0,pa=1+(this.pasta-1)*1.6,F=this.forma,lar=F?F.lar+(1-F.lar)*.3*I:.34+.3*I,R=F?this.r*F.ancho(F.punta?p*lim(.25+this.d/(this.r*1.8),0,1):p)*(1+F.tumba*I):this.r*(.5+.62*p)*(1+.7*I),deja=F?F.deja:1,toca=F?F.toca:0,salta=F&&F.salta||0,ds=this.d/this.r,n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,A=this.agua,fr=A?S.fresco:null,ya=S.reloj,rt=(S.trama>0?1:.08)*(A?.55:1);
     if(S.antes){const m=R*((this.pelo?1.7:F?1.35:1.2)+I)+rk*2+4;S.antes(x-m,y-m,x+m,y+m)}
     for(let i=0;i<n;i++){
       const w=o[i]+Math.sin(this.d*.012+f[i])*.035,bx=x+nx*w*R+tx*v[i]*R*lar,by=y+ny*w*R+ty*v[i]*R*lar;
@@ -190,10 +193,12 @@ class Pincel{
       const x0=Math.max(1,Math.ceil(bx-rk)),x1=Math.min(W-2,Math.floor(bx+rk)),y0=Math.max(1,Math.ceil(by-rk)),y1=Math.min(H-2,Math.floor(by+rk)),qi=i*C;
       for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){const D=((X-bx)**2+(Y-by)**2)/rr;if(D>=1)continue;
         const j=Y*W+X;if(Z&&!Z[j])continue;const hj=h[j],c=lim((llega+(TR[(Y&255)*256+(X&255)]-.5)*1.5*rt+Math.min(hj,.5)*(.7+1.1*Math.max(0,.5-l)))*2.2,0,1)*(1-D);if(c<=.01)continue;
-        const saca=hj*c*.13*s1,mete=l*c*.125*borde*s1*pa*gr*deja,q0=hj-saca,J=j*C;
+        const saca=hj*c*.13*s1,q0=hj-saca,J=j*C;let mete=l*c*.125*borde*s1*pa*gr*deja,gasta=mete;
+        /* con trementina la pintura es un velo que se mete en los poros; si pisa pintura gorda, la disuelve y la corre */
+        if(A){const tope=.024*(.25+.75*Math.min(1,l))*(1.45-1.1*TR[(Y&255)*256+(X&255)]);gasta=l*c*.013*s1*deja;mete=l*c*.008*s1*deja*Math.max(0,1-hj/tope)+saca*.8;gasta+=saca*.8;if(fr&&q0+mete<.06)fr[j]=ya}
         if(saca>1e-5){const t=saca/(saca+l*PUNTA*.25*pa+.3);for(let b=0;b<C;b++)q[qi+b]+=(k[J+b]-q[qi+b])*t}
         if(mete>1e-6){const t=mete/(mete+Math.min(q0,.34)*.55+1e-5);for(let b=0;b<C;b++)k[J+b]+=(q[qi+b]-k[J+b])*t}
-        h[j]=q0+mete;pone+=mete;coge+=saca}
+        h[j]=q0+mete;pone+=gasta;coge+=saca}
       L[i]=lim(l+(coge-pone)/(CAP*pa)*(n/60),0,1.3);
       /* la cerda abre surco: aparta un poco de pintura hacia fuera */
       const cx=Math.round(bx),cy=Math.round(by);if(cx>3&&cy>3&&cx<W-4&&cy<H-4){const s=w>0?1:-1,g=rk*1.3+1,j=cy*W+cx,m=Math.round(cy+ny*s*g)*W+Math.round(cx+nx*s*g),u=h[j]*.055*p*borde*f1;

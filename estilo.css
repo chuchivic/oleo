@@ -38,8 +38,11 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 #pincel[data-n=redondo] i{width:16px;height:16px}
 #pincel[data-n=abanico] i{width:28px;height:14px;border-radius:3px 3px 28px 28px}
 #tabla{position:relative;margin:auto}
-#limpiar{position:absolute;right:8px;bottom:8px;background:#211f1dd9}
-#limpiar:hover{background:#211f1d}
+#orilla{position:absolute;right:8px;bottom:8px;display:flex;gap:8px;pointer-events:none}
+#orilla button{background:#211f1dd9;pointer-events:auto}
+#orilla button:hover{background:#211f1d}
+#orilla button[aria-pressed=true]{background:var(--t);color:var(--mesa)}
+#orilla button:disabled{opacity:1;color:#f3ede270}
 /* los montones se tocan en el lienzo; estos botones son para el teclado y los lectores de pantalla */
 #tubos{position:absolute;inset:0;pointer-events:none}
 #tubos button{position:absolute;translate:-50% -50%;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:none}

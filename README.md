@@ -4,11 +4,12 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 
 - **Pasta:** un toque en el montón coge lo normal. Otro toque, o quedarse quieto encima, coge más. El aro del útil enseña lo que queda (blanco) y la pasta de más (amarillo).
 - **Útiles** (toca el círculo de color): cuatro pinceles (lengua de gato, plano, redondo y abanico), espátula y tres cuñas de silicona: lisa, de peine y mellada. Un golpe seco con la hoja levanta crestas; un toque con un pincel deja su huella. Sobre el lienzo se ve la huella del útil desde arriba, con el ancho y la dirección del trazo.
+- **Trementina:** con ella puesta, los pinceles dejan un velo fino que se seca solo en unos segundos. Quítala y pinta encima con cuerpo, sin arrastrar: graso sobre magro. Al empezar un trazo sin trementina, lo que quede húmedo de la aguada se seca al momento. En la paleta se mezcla como siempre.
 - **Lápiz:** presión e inclinación. Al tumbarlo, el pincel apoya la panza y abre más. El giro se probó y se quitó: no iba fino.
 - **Zoom** con dos dedos o con la rueda del ratón. El botón `×2` vuelve al cuadro entero.
 - **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (cristal sobre gris, o madera). Cada una guarda sus mezclas. **Limpiar** quita las mezclas y deja los montones; el mismo botón las recupera hasta que vuelves a tocar la paleta.
 - **Secar** deja lo pintado como fondo. **Raspar** quita la pintura y deja la mancha. **Guardar imagen** descarga un PNG al doble de tamaño. El cuadro se guarda solo en el aparato.
-- **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `P` pinceles, `E` espátula, `C` cuñas, `T` trapo, `Ctrl+Z` deshacer.
+- **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `P` pinceles, `E` espátula, `C` cuñas, `T` trapo, `M` trementina, `Ctrl+Z` deshacer.
 
 ## Archivos
 
