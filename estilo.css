@@ -1,0 +1,73 @@
+:root{color-scheme:dark;--pared:#34322f;--mesa:#211f1d;--t:#f3ede2;--s:#b9b1a4;--a:#e3b93c}
+*{box-sizing:border-box;min-width:0;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--pared);color:var(--t);font:500 17px/1.3 "Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;-webkit-touch-callout:none}
+button,a{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:#ffffff17;cursor:pointer;touch-action:manipulation}
+button:hover{background:#ffffff2b}
+button:disabled{opacity:.35;cursor:default}
+button[aria-expanded=true]{background:var(--t);color:var(--mesa)}
+.lleno,.lleno:hover{background:var(--a);color:#241c05}
+small{display:block;font-size:14px;line-height:1.2;color:var(--s)}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--a);cursor:pointer;touch-action:none}
+
+main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+#sitio{position:relative;display:grid;place-items:center;overflow:hidden;padding-top:env(safe-area-inset-top)}
+#marco{position:relative;box-shadow:0 14px 34px -10px #000a}
+#punta{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 1.5px #0007,inset 0 0 0 1px #0005;border-radius:50%;translate:-50% -50%;pointer-events:none;opacity:0}
+#voz{position:absolute;bottom:12px;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 32px);padding:7px 14px 8px;border-radius:10px;background:#211f1de6;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .3s}
+#voz.si{opacity:1}
+
+#mesa{position:relative;background:var(--mesa);padding-bottom:env(safe-area-inset-bottom)}
+#barra{display:grid;grid-template-columns:44px minmax(60px,1fr) auto auto auto;gap:8px;align-items:center;padding:5px 12px}
+#barra svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#deshacer{padding:6px 10px}
+/* el aro es la pintura que queda; el punto, el color que lleva */
+#pincel{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(#211f1d 0 17px,#0000 17.5px),conic-gradient(var(--t) var(--q,0%),#ffffff24 0)}
+#pincel i{width:26px;height:26px;border-radius:50%;border:1.5px dashed #ffffff50}
+#pincel.lleva i{border:0}
+#tabla{position:relative;margin:auto}
+/* los montones se tocan en el lienzo; estos botones son para el teclado y los lectores de pantalla */
+#tubos{position:absolute;inset:0;pointer-events:none}
+#tubos button{position:absolute;translate:-50% -50%;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:none}
+
+#cajon{position:absolute;right:0;bottom:100%;z-index:2;width:min(100%,420px);padding:14px 14px 10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a;display:none}
+#cajon.si{display:block}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dos button{text-align:left;padding:8px 12px 9px;line-height:1.2}
+#cajon label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:8px}
+.pie{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
+.pie a{padding:11px 0;text-underline-offset:4px}
+
+dialog{margin:auto;width:min(420px,calc(100% - 32px));padding:20px;border:0;border-radius:16px;background:var(--mesa);color:var(--t);box-shadow:0 30px 80px #000c}
+dialog::backdrop{background:#0009}
+h2{font-size:28px;line-height:1.1;font-weight:700}
+fieldset{border:0;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+legend{padding:0 0 6px;color:var(--s)}
+fieldset label{display:grid;justify-items:center;align-content:end;gap:6px;min-height:84px;padding:8px 2px;border-radius:10px;font-size:15px;line-height:1.1;text-align:center;cursor:pointer}
+fieldset input{position:absolute;opacity:0}
+fieldset label:has(:checked){background:#ffffff24}
+fieldset label:has(:focus-visible){outline:3px solid var(--a)}
+#formas i{height:40px;border:2px solid currentColor;border-radius:2px}
+#fondos i{width:40px;height:40px;border-radius:50%}
+dialog p{margin-top:16px;color:var(--s)}
+dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
+
+/* apaisado: la paleta a un lado */
+@media(min-aspect-ratio:1/1){
+  main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(330px,34vw,440px)}
+  #mesa{display:flex;flex-direction:column;padding-right:env(safe-area-inset-right)}
+  #tabla{order:-1;margin:0 auto}
+  #barra{margin-top:auto}
+  #cajon{bottom:calc(54px + env(safe-area-inset-bottom));width:100%;max-height:calc(100dvh - 54px);overflow-y:auto}
+}
+/* si cabe, el cajón está siempre abierto */
+@media(min-aspect-ratio:1/1) and (min-height:760px){
+  #cajon{display:block;position:static;box-shadow:none;padding-top:6px}
+  #mas{display:none}
+  #barra{margin-top:0;padding-top:12px}
+}
+@media(prefers-reduced-motion:reduce){#voz{transition:none}}
