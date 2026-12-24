@@ -13,7 +13,7 @@
    - zoom: cuánto se ha acercado la vista, para dibujar con más detalle.
    - cuerpo: cuánto se marca el relieve al iluminarlo. En la paleta, menos, para ver bien el color.
    - pasta: cuánta pintura carga el pincel (1 a 4). Con más, deja más cuerpo y dura lo mismo.
-   - gira(): el lápiz dice hacia dónde está girado y cuánto se tumba. Tumbado, el pincel apoya la panza. */
+   - incl: cuánto se tumba el lápiz (0 de pie, 1 tumbado; null si no hay lápiz). Tumbado, el pincel apoya la panza y abre más. */
 {
 const B=8,C=9,lim=(v,a,b)=>v<a?a:v>b?b:v,mez=(a,b,t)=>a+(b-a)*t;
 const azar=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -143,9 +143,7 @@ const N=96,CAP=150,PUNTA=62;
 class Pincel{
   constructor(){const r=azar(5);this.o=new Float32Array(N);this.v=new Float32Array(N);this.z=new Float32Array(N);this.L=new Float32Array(N);this.q=new Float32Array(N*C).fill(.05);this.f=new Float32Array(N);
     for(let i=0;i<N;i++){this.o[i]=lim(((i*.61803)%1)*2-1+(r()-.5)*.03,-1,1);this.v[i]=(r()*2-1)*Math.sqrt(1-this.o[i]**2*.8);this.z[i]=r();this.f[i]=r()*6.28}
-    this.R=22;this.suelta=null;this.pasta=1;this.salto=2.2;this.giro=null;this.peso=this.incl=0}
-  /* giro: hacia dónde avanza de plano (radianes) · peso: cuánto manda frente al trazo · incl: 0 de pie, 1 tumbado */
-  gira(o){this.giro=o?o.giro:null;this.peso=o?o.peso:0;this.incl=o?o.incl:0}
+    this.R=22;this.suelta=null;this.pasta=1;this.salto=2.2;this.incl=null}
   /* para arrepentirse de una pincelada */
   estado(){return[this.L.slice(),this.q.slice(),this.pasta]}
   vuelve(s){this.S=null;this.L.set(s[0]);this.q.set(s[1]);this.pasta=s[2]}
@@ -156,21 +154,20 @@ class Pincel{
   moja(q,carga=1,resto=.003){for(let i=0;i<N;i++){this.L[i]=carga*(.62+.55*this.z[(i*37)%N]);for(let b=0;b<C;b++)this.q[i*C+b]=mez(q[b],this.q[i*C+b],resto)}}
   trapo(){this.pasta=1;for(let i=0;i<N;i++){this.L[i]*=.02}}
   /* R en puntos de la superficie; pelo: una cerda que se escapa */
-  baja(S,x,y,p,R=this.R,pelo=0){this.S=S;this.r=R;this.a=this.giro!=null&&this.peso>.5?this.giro:null;this.x=this.mx=x;this.y=this.my=y;this.p=p;this.resto=0;this.d=0;this.ux=this.uy=null;this.pelo=pelo;this.paso(x,y,p*.8)}
+  baja(S,x,y,p,R=this.R,pelo=0){this.S=S;this.r=R;this.a=null;this.x=this.mx=x;this.y=this.my=y;this.p=p;this.resto=0;this.d=0;this.ux=this.uy=null;this.pelo=pelo;this.paso(x,y,p*.8)}
   mueve(x,y,p){const nx=mez(this.x,x,.7),ny=mez(this.y,y,.7);if(Math.hypot(nx-this.x,ny-this.y)<.4)return;
     const kx=(this.x+nx)/2,ky=(this.y+ny)/2;this.tramo(this.mx,this.my,this.x,this.y,kx,ky,this.p,p);this.mx=kx;this.my=ky;this.x=nx;this.y=ny;this.p=p}
   sube(){if(this.S&&this.d>2)this.tramo(this.mx,this.my,(this.mx+this.x)/2,(this.my+this.y)/2,this.x,this.y,this.p,this.p*.25);this.S=null}
   tramo(ax,ay,cx,cy,bx,by,p0,p1){const l=Math.hypot(cx-ax,cy-ay)+Math.hypot(bx-cx,by-cy);if(!l)return;const e=lim(this.r*.07,Math.min(1,this.salto),this.salto);let s=e-this.resto;
-    for(;s<=l;s+=e){const t=s/l,u=1-t,G=this.giro!=null;let a=Math.atan2(u*(cy-ay)+t*(by-cy),u*(cx-ax)+t*(bx-cx));
-      if(G)a+=Math.atan(Math.tan(this.giro-a))*this.peso;
-      let g=0;if(this.a==null)this.a=a;else{const k=a-this.a;g=(G?Math.atan(Math.tan(k)):Math.atan2(Math.sin(k),Math.cos(k)))*Math.min(1,e/(this.r*.6))}
+    for(;s<=l;s+=e){const t=s/l,u=1-t,a=Math.atan2(u*(cy-ay)+t*(by-cy),u*(cx-ax)+t*(bx-cx));
+      let g=0;if(this.a==null)this.a=a;else{const k=a-this.a;g=Math.atan2(Math.sin(k),Math.cos(k))*Math.min(1,e/(this.r*.6))}
       const x=u*u*ax+2*u*t*cx+t*t*bx,y=u*u*ay+2*u*t*cy+t*t*by,p=mez(p0,p1,t),X=this.ux??x,Y=this.uy??y;
       /* si gira, pasos intermedios: la punta de fuera recorre más que el centro */
       const m=Math.min(12,Math.ceil(Math.abs(g)*this.r/1.6)||1);for(let i=1;i<=m;i++){this.a+=g/m;this.d+=e/m;this.paso(mez(X,x,i/m),mez(Y,y,i/m),p,1/m)}
       this.ux=x;this.uy=y}
     this.resto=l-(s-e)}
   paso(x,y,p,f1=1){const s1=mez(1,f1,.75);const S=this.S,{W,H,k,h,zona:Z}=S,{o,v,z,L,q,f}=this,a=this.a??-.6,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx;
-    const I=this.incl,pa=1+(this.pasta-1)*1.6,lar=.34-.12*this.peso+.3*I,R=this.r*(.5+.62*p),n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,rt=S.trama>0?1:.08;
+    const I=this.incl||0,pa=1+(this.pasta-1)*1.6,lar=.34+.3*I,R=this.r*(.5+.62*p)*(1+.7*I),n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,rt=S.trama>0?1:.08;
     if(S.antes){const m=R*((this.pelo?1.7:1.2)+I)+rk*2+4;S.antes(x-m,y-m,x+m,y+m)}
     for(let i=0;i<n;i++){
       const w=o[i]+Math.sin(this.d*.012+f[i])*.035,bx=x+nx*w*R+tx*v[i]*R*lar,by=y+ny*w*R+ty*v[i]*R*lar;

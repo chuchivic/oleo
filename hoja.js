@@ -42,8 +42,7 @@ class Hoja extends Pincel {
     if (this.tipo === 'peine') for (let j = 0; j < T; j++) this.toca[j] = (j + 3) % 11 < 6 ? 1 : 0;
     /* la mellada tiene los dientes rotos de otra manera en cada pasada */
     if (this.tipo === 'mellada') for (let j = 0, d = 1; j < T; d ^= 1) for (let n = d ? 2 + r() * r() * 26 : 1 + r() * 7; n > 0 && j < T; n--) this.toca[j++] = d;
-    const a = this.giro != null && this.peso > .5 ? this.giro : null;
-    Object.assign(this, { S, r: R, a, x, y, mx: x, my: y, p, resto: 0, d: 0, ux: null, uy: null, pelo: 0 });
+    Object.assign(this, { S, r: R, a: null, x, y, mx: x, my: y, p, resto: 0, d: 0, ux: null, uy: null, pelo: 0 });
   }
   sube() {
     const S = this.S;
@@ -56,7 +55,7 @@ class Hoja extends Pincel {
 
   paso(x, y, p, f1 = 1) {
     const S = this.S, { W, H, k, h, zona: Z } = S, { m, c, g, alza, toca, hilo, f, r: R, d } = this, esp = this.tipo === 'espatula';
-    const a = this.a ?? -.6, nx = -Math.sin(a), ny = Math.cos(a), w = Math.max(1, 2 * R / T), I = this.giro == null ? .5 : this.incl, E = R + 6;
+    const a = this.a ?? -.6, nx = -Math.sin(a), ny = Math.cos(a), w = Math.max(1, 2 * R / T), I = this.incl ?? .5, E = R + 6;
     S.antes?.(x - E, y - E, x + E, y + E);
     /* altura del filo sobre la tela: apretar y ponerlo de pie, raspa; tumbarlo y aflojar, deja pasta */
     const g0 = esp ? mez(.8, .13, p) * mez(.55, 1.5, I) * Math.sqrt(this.pasta) : mez(.17, .03, p) * mez(.7, 1.6, I);
@@ -121,7 +120,7 @@ class Hoja extends Pincel {
   }
   /* golpe seco: la hoja se posa plana y, al despegarse, la pintura tira y hace crestas */
   golpe(x, y) {
-    const S = this.S, { W, H, h, k, zona: Z } = S, { m, c, r: R, f } = this, a = this.a ?? this.giro ?? -.6, tx = Math.cos(a), ty = Math.sin(a), F = R * .55, E = Math.hypot(R, F) + 4;
+    const S = this.S, { W, H, h, k, zona: Z } = S, { m, c, r: R, f } = this, a = this.a ?? -.6, tx = Math.cos(a), ty = Math.sin(a), F = R * .55, E = Math.hypot(R, F) + 4;
     S.antes?.(x - E, y - E, x + E, y + E);
     for (let Y = Math.max(2, y - E | 0); Y < Math.min(H - 2, y + E); Y++) for (let X = Math.max(2, x - E | 0); X < Math.min(W - 2, x + E); X++) {
       const s = (X - x) * tx + (Y - y) * ty, u = (Y - y) * tx - (X - x) * ty, q = Y * W + X;

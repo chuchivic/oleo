@@ -34,7 +34,7 @@ const UTILES = {
   peine: { nombre: 'Cuña de peine', ancho: 2.4, u: new Hoja('peine') },
   mellada: { nombre: 'Cuña mellada', ancho: 2.4, u: new Hoja('mellada') }};
 let util = 'pincel', pincel = UTILES.pincel.u;
-let lienzo, paleta, tela = 'cruda', luz = 218, colores = 'impresionista', tabla = 'madera';
+let lienzo, paleta, tela = 'cruda', luz = 218, colores = 'impresionista', tabla = 'cristal';
 
 /* ---------- avisos ---------- */
 let reloj = 0;
@@ -74,7 +74,7 @@ const altoPaleta = () => { const [w, h] = huecoPaleta(), n = lado.matches ? lim(
 /* un lienzo gráfico nuevo en el sitio del viejo: el tamaño de las texturas no se puede cambiar */
 const estrena = id => { const v = $(id), n = v.cloneNode(false); n.removeAttribute('width'); n.removeAttribute('height'); v.replaceWith(n); return n; };
 function ponTabla(n) {
-  tabla = TABLAS[n] ? n : 'madera';
+  tabla = TABLAS[n] ? n : 'cristal';
   const { S } = paleta, { color, trama, brillo, cuerpo, tinte } = TABLAS[tabla], q = mezcla(color), H = S.H;
   const base = Array.from({ length: 8 }, (_, b) => { const k = q[b] / q[8]; return Math.sqrt(1 + k - Math.sqrt(k * k + 2 * k)) * 255; });
   for (let y = 0; y < H; y++) for (let x = 0; x < PW; x++) { const v = Math.sqrt(tinte(x, y, H)); for (let b = 0; b < 8; b++) S.sec[(y * PW + x) * 8 + b] = Math.min(255, base[b] * v); }
@@ -116,7 +116,7 @@ function muestra() {
 function hazLienzo(W, H, color) {
   const viejo = lienzo, cv = estrena('#lienzo');
   tela = TELAS[color] ? color : 'cruda';
-  lienzo = new Cuadro(cv, 'lienzo', W, H, { fondo: mezcla(TELAS[tela][1]), trama: .5, brillo: .5 });
+  lienzo = new Cuadro(cv, 'lienzo', W, H, { fondo: mezcla(TELAS[tela][1]), trama: .5, brillo: .1 });
   viejo?.S.gl?.getExtension('WEBGL_lose_context')?.loseContext();
   mano(lienzo, cv, false);
   vista = { z: 1, x: 0, y: 0 };
@@ -200,18 +200,15 @@ const acerca = (de, z, px, py, ox = px, oy = py) => {
 
 /* ---------- la mano: dedo, ratón, lápiz o teclado ---------- */
 let conLapiz = 0;                               // mientras se usa el lápiz, la palma no pinta
-/* giro e inclinación del lápiz. Si el lápiz sabe cuánto rueda sobre sí mismo, manda eso;
-   si no, manda hacia dónde se tumba: al girar la mano, gira el pincel */
-let rueda = false, giroS = null;
-const medio = a => Math.atan(Math.tan(a)), rampa = (v, a, b) => { v = lim((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
-function postura(e) {
+/* cuánto se tumba el lápiz: 0 de pie, 1 tumbado. El sensor da saltos, así que se suaviza con el tiempo */
+let inclS = null, inclT = 0;
+function inclina(e) {
   if (e.pointerType !== 'pen') return null;
-  let alt = e.altitudeAngle, az = e.azimuthAngle;
-  if (alt === undefined || (e.tiltX || e.tiltY) && alt > 1.57) { const x = Math.tan((e.tiltX || 0) * Math.PI / 180), y = Math.tan((e.tiltY || 0) * Math.PI / 180); alt = Math.atan2(1, Math.hypot(x, y)); az = Math.atan2(y, x); }
-  if (e.twist) rueda = true;
-  const cae = 90 - alt * 180 / Math.PI, g = rueda ? e.twist * Math.PI / 180 + Math.PI / 2 : az;   // cae: grados desde la vertical
-  giroS = giroS === null ? g : giroS + medio(g - giroS) * .4;
-  return { giro: giroS, peso: rueda ? 1 : rampa(cae, 12, 45), incl: rampa(cae, 28, 68) };
+  let alt = e.altitudeAngle;
+  if (alt === undefined || (e.tiltX || e.tiltY) && alt > 1.57) { const g = Math.PI / 180; alt = Math.atan2(1, Math.hypot(Math.tan((e.tiltX || 0) * g), Math.tan((e.tiltY || 0) * g))); }
+  const cae = lim((90 - alt * 180 / Math.PI - 28) / 37, 0, 1), i = cae * cae * (3 - 2 * cae), t = e.timeStamp;   // hasta 28 grados es la postura normal de la mano
+  inclS = inclS === null ? i : mez(inclS, i, 1 - Math.exp(-Math.max(0, t - inclT) / 60)); inclT = t;
+  return inclS;
 }
 function mano(cuadro, cv, pal) {
   const S = cuadro.S;
@@ -219,9 +216,9 @@ function mano(cuadro, cv, pal) {
   const xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * S.W, (e.clientY - r.top) / r.height * S.H]; };
   const escala = () => S.W / cv.clientWidth / (pal ? 1 : vista.z);
   const presion = e => e.pointerType === 'pen' && e.pressure ? lim(e.pressure * 1.25, .1, 1) : 0;
-  const abre = (x, y, p, o = null) => {
+  const abre = (x, y, p, i = null) => {
     cierraCajon();
-    pincel.gira(o);
+    pincel.incl = i;
     const m = pal && enMonton(x, y);
     if (m) { coge(m); crece(m); } else ultimo = null;
     pincel.golpea = !m;
@@ -236,7 +233,7 @@ function mano(cuadro, cv, pal) {
     v = mez(v, presion(e) || lim(.82 - d / Math.max(1, t - ut) * .13, .4, .82), .25);
     ux = x; uy = y; ut = t;
     if (creciendo && !enMonton(x, y)) paraDeCrecer();
-    pincel.gira(postura(e));
+    pincel.incl = inclina(e);
     pincel.mueve(x, y, v);
   };
   /* la pincelada no iba en serio: era el primer dedo de un zoom, o la palma */
@@ -256,16 +253,16 @@ function mano(cuadro, cv, pal) {
     if (tecla) cierra();
     id = e.pointerId; tipo = e.pointerType;
     try { cv.setPointerCapture(id); } catch {}
-    giroS = null;
-    abre(...xy(e), presion(e) || .62, postura(e));
+    inclS = null;
+    abre(...xy(e), presion(e) || .62, inclina(e));
   });
   cv.addEventListener('pointermove', e => {
     if (e.pointerType === 'pen') conLapiz = performance.now();
-    if (!pal && id === null && e.pointerType !== 'touch') punta(...xy(e), postura(e));
+    if (!pal && id === null && e.pointerType !== 'touch') punta(...xy(e), inclina(e));
     if (e.pointerId !== id) return;
     const l = e.getCoalescedEvents?.() || [];
     for (const x of l.length ? l : [e]) sigue(...xy(x), x);
-    if (!pal && (tipo !== 'touch' || util !== 'pincel')) punta(...xy(e), pincel.a == null ? null : { giro: pincel.a, peso: util !== 'pincel' || tipo === 'pen' ? Math.max(pincel.peso, util === 'pincel' ? 0 : 1) : 0, incl: pincel.incl });
+    if (!pal && (tipo !== 'touch' || util !== 'pincel')) punta(...xy(e), pincel.incl);
     mira();
   });
   const fin = e => { if (e.pointerId === id) cierra(); };
@@ -286,13 +283,13 @@ function mano(cuadro, cv, pal) {
   cv.addEventListener('blur', () => { if (tecla) cierra(); punta(); });
 }
 /* el contorno del pincel sobre el lienzo; sin sitio, se esconde */
-function punta(x, y, o) {
+function punta(x, y, i) {
   const q = $('#punta').style;
   if (x === undefined) { q.opacity = 0; return; }
-  const d = radio() * 2 / vista.z, hoja = util !== 'pincel';
+  const hoja = util !== 'pincel', d = radio() * 2 / vista.z * (hoja ? 1 : 1 + .7 * (i || 0));
   q.left = x / lienzo.S.W * 100 + '%'; q.top = y / lienzo.S.H * 100 + '%'; q.width = d + 'px';
-  q.height = (hoja ? 5 / vista.z : o && o.peso > .25 ? d * (.34 - .12 * o.peso + .3 * o.incl) : d) + 'px';
-  q.rotate = (o ? o.giro + Math.PI / 2 : hoja ? -.6 + Math.PI / 2 : 0) + 'rad'; q.borderRadius = hoja ? '2px' : '50%'; q.opacity = 1;
+  q.height = (hoja ? 5 / vista.z : d) + 'px';
+  q.rotate = (hoja ? (pincel.a ?? -.6) + Math.PI / 2 : 0) + 'rad'; q.borderRadius = hoja ? '2px' : '50%'; q.opacity = 1;
 }
 
 /* ---------- guardar en el aparato ---------- */
