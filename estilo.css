@@ -17,13 +17,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--a);cursor:pointer;to
 main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 #sitio{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;padding-top:env(safe-area-inset-top)}
 #marco{position:relative;transform-origin:0 0;--z:1;box-shadow:0 14px 34px -10px #000a}
-/* silueta del útil: el origen es la punta, y el mango cae hacia abajo */
-#punta{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:0;will-change:transform}
-#punta path,#punta circle{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
-#punta .cerda{fill:var(--c,none);fill-opacity:.5}
-#punta .sombra{stroke:url(#borra-s);stroke-width:calc(4px/var(--z))}
-#punta .linea{stroke:url(#borra);stroke-width:calc(1.6px/var(--z))}
-#punta circle{stroke:#fff;stroke-width:calc(1.4px/var(--z));paint-order:stroke}
+/* huella del útil vista desde arriba: borde blanco con sombra, para que se vea sobre cualquier color */
+#punta{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:0;transform-origin:0 0;will-change:transform}
+#punta path{fill:none;stroke:#0007;stroke-width:calc(4px/var(--z));stroke-linejoin:round}
+#punta path+path{stroke:#fff;stroke-width:calc(1.5px/var(--z))}
 #encajar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:#211f1de6;font-weight:700}
 #voz{position:absolute;bottom:12px;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 32px);padding:7px 14px 8px;border-radius:10px;background:#211f1de6;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .3s}
 #voz.si{opacity:1}
