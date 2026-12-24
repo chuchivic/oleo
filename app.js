@@ -28,12 +28,16 @@ const FORMAS = { ajustado: ['A tu pantalla', 0], alto: ['Vertical', 3 / 4], anch
 
 /* cada útil conserva la pintura que lleva. ancho: cuánto más ancho que el pincel */
 const UTILES = {
-  pincel: { nombre: 'Pincel', ancho: 1, u: new Pincel },
+  pincel: { nombre: 'Lengua de gato', ancho: 1, u: new Pincel },
+  plano: { nombre: 'Plano', ancho: 1.15, u: new Pincel('plano') },
+  redondo: { nombre: 'Redondo', ancho: .8, u: new Pincel('redondo') },
+  abanico: { nombre: 'Abanico', ancho: 1.7, u: new Pincel('abanico') },
   espatula: { nombre: 'Espátula', ancho: 1.5, u: new Hoja('espatula') },
   lisa: { nombre: 'Cuña lisa', ancho: 2.4, u: new Hoja('lisa') },
   peine: { nombre: 'Cuña de peine', ancho: 2.4, u: new Hoja('peine') },
   mellada: { nombre: 'Cuña mellada', ancho: 2.4, u: new Hoja('mellada') }};
 let util = 'pincel', pincel = UTILES.pincel.u;
+const esHoja = () => pincel instanceof Hoja;
 let lienzo, paleta, tela = 'cruda', luz = 218, colores = 'impresionista', tabla = 'cristal';
 
 /* ---------- avisos ---------- */
@@ -58,7 +62,7 @@ const carga = (n, pasta) => { pincel.pasta = lim(pasta, 1, 4); pincel.moja(PIG[n
 const coge = n => { carga(n, ultimo === n ? pincel.pasta + 1 : 1); ultimo = n; };
 const paraDeCrecer = () => { clearInterval(creciendo); creciendo = 0; };
 const crece = n => { paraDeCrecer(); const t = performance.now(); creciendo = setInterval(() => { if (performance.now() - t < 350) return; carga(n, pincel.pasta + .12); if (pincel.pasta >= 4) paraDeCrecer(); }, 60); };
-const elige = n => { util = n; pincel = UTILES[n].u; ultimo = null; for (const b of document.querySelectorAll('#utiles button')) b.setAttribute('aria-pressed', b.dataset.n === n); $('#pincel').classList.toggle('hoja', n !== 'pincel'); mira(); };
+const elige = n => { util = n; pincel = UTILES[n].u; ultimo = null; for (const b of document.querySelectorAll('#utiles button')) b.setAttribute('aria-pressed', b.dataset.n === n); $('#pincel').classList.toggle('hoja', esHoja()); $('#pincel').dataset.n = n; mira(); };
 
 /* ---------- paleta ---------- */
 const PW = 800, LOSA = 64;
@@ -88,7 +92,7 @@ async function hazPaleta() {
     mia.S.h.set(vieja.S.h.subarray(0, n));
     mia.S.k.set(vieja.S.k.subarray(0, n * 9));
   }
-  mano(mia, cv, true);
+  mano(mia, cv, true); limpiable();
   montones();
   $('#tubos').innerHTML = t.map((n, i) => { const [x, y, r] = sitioDe(i); return `<button data-n="${n}" aria-label="${NOMBRES[n]}" style="left:${x / PW * 100}%;top:${y / H * 100}%;width:${r * 2.3 / PW * 100}%"></button>`; }).join('');
   encaja(); alumbra();
@@ -222,7 +226,8 @@ function mano(cuadro, cv, pal) {
     const m = pal && enMonton(x, y);
     if (m) { coge(m); crece(m); } else ultimo = null;
     pincel.golpea = !m;
-    if (!pal) { if (util === 'pincel' && pincel.carga < .04) di('El pincel va seco: arrastra, pero no pinta. Coge color.'); else calla(); cuadro.empieza(); antes = pincel.estado(); const t0 = performance.now(); trazo = { tipo, anula, breve: () => performance.now() - t0 < 500 || pincel.d < 14 * escala() }; }
+    if (pal && !$('#limpiar').dataset.si) limpiable();
+    if (!pal) { if (!esHoja() && pincel.carga < .04) di('El pincel va seco: arrastra, pero no pinta. Coge color.'); else calla(); cuadro.empieza(); antes = pincel.estado(); const t0 = performance.now(); trazo = { tipo, anula, breve: () => performance.now() - t0 < 500 || pincel.d < 14 * escala() }; }
     pincel.baja(S, x, y, p, Math.max(1.2, radio() * escala()));
     v = p; ux = x; uy = y; ut = performance.now();
   };
@@ -286,10 +291,10 @@ function mano(cuadro, cv, pal) {
 function punta(x, y, i) {
   const q = $('#punta').style;
   if (x === undefined) { q.opacity = 0; return; }
-  const hoja = util !== 'pincel', d = radio() * 2 / vista.z * (hoja ? 1 : 1 + .7 * (i || 0));
+  const F = pincel.forma, hoja = esHoja(), d = radio() * 2 / vista.z * (hoja ? 1 : 1 + (F ? F.tumba : .7) * (i || 0)), gira = hoja || F && !F.punta;
   q.left = x / lienzo.S.W * 100 + '%'; q.top = y / lienzo.S.H * 100 + '%'; q.width = d + 'px';
-  q.height = (hoja ? 5 / vista.z : d) + 'px';
-  q.rotate = (hoja ? (pincel.a ?? -.6) + Math.PI / 2 : 0) + 'rad'; q.borderRadius = hoja ? '2px' : '50%'; q.opacity = 1;
+  q.height = (hoja ? 5 / vista.z : gira ? Math.max(5 / vista.z, d * .22) : d) + 'px';
+  q.rotate = (gira ? (pincel.a ?? pincel.ult ?? (hoja ? -.6 : -Math.PI / 2)) + Math.PI / 2 : 0) + 'rad'; q.borderRadius = gira && util !== 'abanico' ? '2px' : '50%'; q.opacity = 1;
 }
 
 /* ---------- guardar en el aparato ---------- */
@@ -304,8 +309,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) guard
 $('#ancho').value = recuerda('ancho') ?? 42;
 let tp = 0;
 $('#ancho').oninput = () => { recuerda('ancho', $('#ancho').value); { const a = $('#sitio').getBoundingClientRect(), b = $('#marco').getBoundingClientRect(); punta((a.left + a.width / 2 - b.left) / b.width * lienzo.S.W, (a.top + a.height / 2 - b.top) / b.height * lienzo.S.H); } clearTimeout(tp); tp = setTimeout(punta, 700); };
-$('#trapo').onclick = () => { pincel.trapo(); ultimo = null; mira(); di(util === 'pincel' ? 'Pincel limpio. Pásalo por la pintura fresca para fundirla.' : 'Limpia. Pásala por la pintura fresca.'); };
-const DICE = { pincel: 'Pincel', espatula: 'Espátula. Suave, deja pasta; fuerte, raspa.', lisa: 'Cuña lisa. Arrastra la pintura fresca.', peine: 'Cuña de peine. Abre surcos.', mellada: 'Cuña mellada. Cada pasada sale distinta.' };
+$('#trapo').onclick = () => { pincel.trapo(); ultimo = null; mira(); di(!esHoja() ? 'Pincel limpio. Pásalo por la pintura fresca para fundirla.' : 'Limpia. Pásala por la pintura fresca.'); };
+const DICE = { pincel: 'Lengua de gato. Sirve para todo.', plano: 'Plano. Trazo ancho de bordes limpios.', redondo: 'Redondo. Suave, línea fina; fuerte, se abre.', abanico: 'Abanico. Hierba, hojas y fundidos.', espatula: 'Espátula. Suave, deja pasta; fuerte, raspa.', lisa: 'Cuña lisa. Arrastra la pintura fresca.', peine: 'Cuña de peine. Abre surcos.', mellada: 'Cuña mellada. Cada pasada sale distinta.' };
 $('#pincel').onclick = () => { const si = !$('#utiles').classList.contains('si'); cierraCajon(); $('#utiles').classList.toggle('si', si); $('#pincel').setAttribute('aria-expanded', si); };
 $('#utiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; elige(b.dataset.n); cierraCajon(); di(DICE[util]); };
 const deshace = () => { if (lienzo.abierto) return; if (lienzo.deshace()) guardaLuego(); botones(); };
@@ -344,7 +349,15 @@ const muestrario = () => {
 $('#paletas').onclick = () => { cierraCajon(); muestrario(); $('#elige').showModal(); };
 $('#colores').onchange = e => { colores = e.target.value; recuerda('color', colores); hazPaleta(); };
 $('#tablas').onchange = e => { ponTabla(e.target.value); recuerda('tabla', tabla); };
-$('#limpiar').onclick = () => { paleta.S.limpia(); paleta.olvida(); montones(); $('#elige').close(); };
+/* limpiar deja los montones y quita las mezclas. Hasta que se vuelve a tocar la paleta, se puede deshacer */
+const limpiable = (si = true) => { const b = $('#limpiar'); b.textContent = si ? 'Limpiar' : 'Recuperar'; b.setAttribute('aria-label', si ? 'Limpiar la paleta' : 'Recuperar las mezclas'); b.dataset.si = si ? 1 : ''; if (si && paleta) paleta.historia.length = 0; };
+$('#limpiar').onclick = () => {
+  if (paleta.abierto) return;
+  cierraCajon();
+  if ($('#limpiar').dataset.si) { paleta.historia.length = 0; paleta.entero(['h', 'k'], S => S.limpia()); montones(); limpiable(false); di('Paleta limpia.'); }
+  else { paleta.deshace(); montones(); limpiable(); di('Mezclas recuperadas.'); }
+  guardaLuego();
+};
 
 /* lienzo nuevo */
 $('#formas').insertAdjacentHTML('beforeend', Object.entries(FORMAS).map(([n, [t, r]], i) => `<label><input type="radio" name="forma" value="${n}"${i ? '' : ' checked'}><i data-r="${r}"></i>${t}</label>`).join(''));
@@ -365,7 +378,7 @@ $('#otro').onclose = async () => {
   apunta();
 };
 
-/* atajos: 1 a 9 y 0 colores, + y − grosor, P pincel, E espátula, C cuñas, T trapo, Ctrl+Z deshacer */
+/* atajos: 1 a 9 y 0 colores, + y − grosor, P pinceles, E espátula, C cuñas, T trapo, Ctrl+Z deshacer */
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); deshace(); return; }
@@ -374,7 +387,7 @@ addEventListener('keydown', e => {
   if (n) coge(n);
   else if (e.key === '+' || e.key === '-') { $('#ancho').value = +$('#ancho').value + (e.key === '+' ? 6 : -6); $('#ancho').oninput(); }
   else if (e.key === 't') $('#trapo').click();
-  else if (e.key === 'p') elige('pincel');
+  else if (e.key === 'p') { elige({ pincel: 'plano', plano: 'redondo', redondo: 'abanico' }[util] || 'pincel'); di(DICE[util]); }
   else if (e.key === 'e') elige('espatula');
   else if (e.key === 'c') { elige({ lisa: 'peine', peine: 'mellada' }[util] || 'lisa'); di(DICE[util]); }
   else if (e.key === 'Escape') cierraCajon();
