@@ -15,9 +15,10 @@ small{display:block;font-size:14px;line-height:1.2;color:var(--s)}
 input[type=range]{width:100%;height:44px;accent-color:var(--a);cursor:pointer;touch-action:none}
 
 main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
-#sitio{position:relative;display:grid;place-items:center;overflow:hidden;padding-top:env(safe-area-inset-top)}
-#marco{position:relative;box-shadow:0 14px 34px -10px #000a}
-#punta{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 1.5px #0007,inset 0 0 0 1px #0005;border-radius:50%;translate:-50% -50%;pointer-events:none;opacity:0}
+#sitio{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;padding-top:env(safe-area-inset-top)}
+#marco{position:relative;transform-origin:0 0;--z:1;box-shadow:0 14px 34px -10px #000a}
+#punta{position:absolute;border:calc(1.5px/var(--z)) solid #fff;box-shadow:0 0 0 calc(1.5px/var(--z)) #0007,inset 0 0 0 calc(1px/var(--z)) #0005;border-radius:50%;translate:-50% -50%;pointer-events:none;opacity:0}
+#encajar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:#211f1de6;font-weight:700}
 #voz{position:absolute;bottom:12px;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 32px);padding:7px 14px 8px;border-radius:10px;background:#211f1de6;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .3s}
 #voz.si{opacity:1}
 
@@ -25,15 +26,21 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 #barra{display:grid;grid-template-columns:44px minmax(60px,1fr) auto auto auto;gap:8px;align-items:center;padding:5px 12px}
 #barra svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #deshacer{padding:6px 10px}
-/* el aro es la pintura que queda; el punto, el color que lleva */
-#pincel{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(#211f1d 0 17px,#0000 17.5px),conic-gradient(var(--t) var(--q,0%),#ffffff24 0)}
+/* el aro blanco es la pintura que queda; el amarillo, la pasta de más; dentro, el color que lleva */
+#pincel{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:radial-gradient(#211f1d 0 17px,#0000 17.5px),conic-gradient(var(--a) var(--m,0%),var(--t) 0 var(--q,0%),#ffffff24 0)}
 #pincel i{width:26px;height:26px;border-radius:50%;border:1.5px dashed #ffffff50}
 #pincel.lleva i{border:0}
+#pincel.hoja i{width:28px;height:12px;border-radius:3px;rotate:-35deg}
 #tabla{position:relative;margin:auto}
 /* los montones se tocan en el lienzo; estos botones son para el teclado y los lectores de pantalla */
 #tubos{position:absolute;inset:0;pointer-events:none}
 #tubos button{position:absolute;translate:-50% -50%;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:none}
 
+#utiles{position:absolute;left:0;bottom:100%;z-index:2;width:min(100%,480px);display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a}
+#utiles.si{display:grid}
+#utiles button{display:grid;justify-items:center;align-content:start;gap:4px;min-height:76px;padding:9px 2px 8px;font-size:15px;line-height:1.1}
+#utiles button[aria-pressed=true]{background:var(--t);color:var(--mesa)}
+#utiles svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #cajon{position:absolute;right:0;bottom:100%;z-index:2;width:min(100%,420px);padding:14px 14px 10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a;display:none}
 #cajon.si{display:block}
 .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -53,6 +60,17 @@ fieldset label:has(:checked){background:#ffffff24}
 fieldset label:has(:focus-visible){outline:3px solid var(--a)}
 #formas i{height:40px;border:2px solid currentColor;border-radius:2px}
 #fondos i{width:40px;height:40px;border-radius:50%}
+#colores{grid-template-columns:minmax(0,1fr)}
+#colores label{grid-template-columns:minmax(0,1fr) auto;justify-items:start;align-items:center;min-height:52px;padding:8px 12px;font-size:17px}
+#colores span{grid-area:1/1}
+#colores b{display:flex}
+#colores i{width:24px;height:24px;margin-left:-5px;border-radius:50%;border:1.5px solid var(--mesa)}
+#tablas{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tablas i{width:100%;height:52px;border-radius:8px}
+#tablas label{padding:8px;font-size:17px}
+.madera{background-image:repeating-linear-gradient(4deg,#0000 0 6px,#0002 9px,#0000 13px)}
+.cristal{background-image:linear-gradient(115deg,#0000 30%,#fff5 31% 40%,#0000 41% 46%,#fff3 47% 50%,#0000 51%);box-shadow:inset 0 0 0 2px #cfe6dc,inset 0 0 0 4px #5b776c}
+dialog{max-height:calc(100dvh - 24px);overflow-y:auto}
 dialog p{margin-top:16px;color:var(--s)}
 dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
 
@@ -62,12 +80,14 @@ dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
   #mesa{display:flex;flex-direction:column;padding-right:env(safe-area-inset-right)}
   #tabla{order:-1;margin:0 auto}
   #barra{margin-top:auto}
+  #utiles{bottom:calc(54px + env(safe-area-inset-bottom));width:100%}
   #cajon{bottom:calc(54px + env(safe-area-inset-bottom));width:100%;max-height:calc(100dvh - 54px);overflow-y:auto}
 }
 /* si cabe, el cajón está siempre abierto */
 @media(min-aspect-ratio:1/1) and (min-height:760px){
-  #cajon{display:block;position:static;box-shadow:none;padding-top:6px}
+  #cajon{display:block;position:static;z-index:auto;box-shadow:none;padding-top:6px}
   #mas{display:none}
   #barra{margin-top:0;padding-top:12px}
+  #utiles{bottom:auto;top:calc(var(--alto) + 60px);border-radius:0 0 16px 16px;box-shadow:0 20px 30px -8px #000a}
 }
 @media(prefers-reduced-motion:reduce){#voz{transition:none}}

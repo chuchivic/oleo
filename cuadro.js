@@ -94,6 +94,12 @@ return class Cuadro {
     let p = this.historia.reduce((a, b) => a + b.peso, 0);
     while (p > TOPE && this.historia.length > 1) p -= this.historia.shift().peso;
   }
+  /* se arrepiente de la pincelada que está a medias */
+  anula() {
+    const m = this.abierto;
+    this.abierto = null;
+    if (m) for (const [i, r] of m) this.repone(i, r);
+  }
   /* un cambio en todo el lienzo; campos: lo que va a cambiar */
   entero(campos, f) {
     this.empieza();
@@ -148,9 +154,10 @@ return class Cuadro {
     const db = await base;
     if (!db) return;
     const [ll, vv] = await Promise.all([orden('losas', 'readonly', s => s.getAllKeys(rango(this.nombre))), orden('losas', 'readonly', s => s.getAll(rango(this.nombre)))]);
-    if (!ll || !vv || ll.length !== vv.length) return;
+    if (!ll?.length || ll.length !== vv?.length) return false;
     ll.forEach(([, i], j) => { if (i < this.cols * this.filas) this.abre(i, vv[j]); });
     this.sucias.clear();
+    return true;
   }
   olvida() { this.sucias.clear(); return orden('losas', 'readwrite', s => s.delete(rango(this.nombre))); }
 };

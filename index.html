@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Óleo</title>
-<meta name="claude:search" content="Aplicación para pintar al óleo en el navegador. Se coge color de nueve montones de pintura, se mezcla en una paleta de madera y se pinta en un lienzo con un pincel de cerdas que se carga, se agota, arrastra la pintura fresca y deja relieve. Se puede secar, raspar, deshacer, mover la luz y guardar la imagen.">
+<meta name="claude:search" content="Aplicación para pintar al óleo en el navegador. Se coge color de los montones de pintura, se mezcla en una paleta de madera o de cristal y se pinta en un lienzo con un pincel de cerdas que se carga, se agota, arrastra la pintura fresca y deja relieve, o con una espátula y cuñas de silicona. Responde a la presión, el giro y la inclinación del lápiz. Hay varias paletas de color y zoom con dos dedos. Se puede secar, raspar, deshacer, mover la luz y guardar la imagen.">
 <meta name="description" content="Un lienzo, un pincel y una paleta de madera. Coge color, mézclalo y pinta.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34322f">
@@ -16,22 +16,30 @@
 <main>
   <section id="sitio" aria-label="Lienzo">
     <div id="marco"><canvas id="lienzo" tabindex="0" role="img" aria-label="Lienzo. Con el teclado: flechas para mover el pincel, espacio para apoyarlo o levantarlo."></canvas><i id="punta"></i></div>
+    <button id="encajar" aria-label="Ver el cuadro entero" hidden></button>
     <p id="voz" aria-live="polite"></p>
   </section>
   <section id="mesa" aria-label="Paleta y pincel">
     <div id="barra">
-      <span id="pincel" role="img" aria-label="Pincel"><i></i></span>
+      <button id="pincel" aria-label="Pincel" aria-expanded="false" aria-controls="utiles"><i></i></button>
       <input id="ancho" type="range" min="0" max="100" step="1" aria-label="Grosor del pincel">
       <button id="trapo">Trapo</button>
       <button id="deshacer" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
       <button id="mas" aria-expanded="false" aria-controls="cajon">Más</button>
     </div>
-    <div id="tabla"><canvas id="paleta" role="img" aria-label="Paleta de madera con nueve montones de pintura y sitio para mezclar"></canvas><div id="tubos" role="group" aria-label="Coger color"></div></div>
+    <div id="tabla"><canvas id="paleta" role="img" aria-label="Paleta con los montones de pintura y sitio para mezclar"></canvas><div id="tubos" role="group" aria-label="Coger color"></div></div>
+    <div id="utiles" role="group" aria-label="Útil">
+      <button data-n="pincel" aria-pressed="true"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M22 4 13 15M13 15c-4 0-5 3-5 5-1 2-3 2-4 2 3 3 12 3 12-4z"/></svg>Pincel</button>
+      <button data-n="espatula" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M23 4l-6 7M17 11 4 21c5 2 12 0 14-8z"/></svg>Espátula</button>
+      <button data-n="lisa" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15H4z"/></svg>Cuña lisa</button>
+      <button data-n="peine" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-3v-4h-2v4h-3v-4h-2v4H9v-4H7v4H4z"/></svg>Cuña de peine</button>
+      <button data-n="mellada" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-2l-1-5-2 5h-4l-2-3-1 3H7l-1-4-1 4H4z"/></svg>Cuña mellada</button>
+    </div>
     <div id="cajon">
       <div class="dos">
         <button id="secar">Secar<small>Para pintar encima sin arrastrar</small></button>
         <button id="raspar">Raspar<small>Queda la mancha en la tela</small></button>
-        <button id="madera">Limpiar la paleta<small>Borra las mezclas</small></button>
+        <button id="paletas">Paleta<small>Colores, madera o cristal</small></button>
         <button id="guardar">Guardar imagen<small>Un PNG del cuadro</small></button>
       </div>
       <label for="luz">Luz<input id="luz" type="range" min="0" max="360" value="218"></label>
@@ -39,6 +47,15 @@
     </div>
   </section>
 </main>
+<dialog id="elige" aria-labelledby="elige-t">
+  <form method="dialog">
+    <h2 id="elige-t">Paleta</h2>
+    <fieldset id="colores"></fieldset>
+    <fieldset id="tablas"></fieldset>
+    <p>Cada paleta guarda sus mezclas.</p>
+    <div class="pie"><button type="button" id="limpiar">Borrar las mezclas</button><button class="lleno">Listo</button></div>
+  </form>
+</dialog>
 <dialog id="otro" aria-labelledby="otro-t">
   <form method="dialog">
     <h2 id="otro-t">Lienzo nuevo</h2>
@@ -49,6 +66,7 @@
   </form>
 </dialog>
 <script src="pintura.js"></script>
+<script src="hoja.js"></script>
 <script src="cuadro.js"></script>
 <script src="app.js"></script>
 </body>

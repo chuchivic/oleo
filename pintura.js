@@ -9,7 +9,10 @@
    - seca(): la pintura pasa a ser fondo, con su relieve, y se puede pintar encima sin arrastrarla.
    - zona: máscara opcional; el pincel solo pinta donde vale 1.
    Para Óleo se añade:
-   - antes(x0,y0,x1,y1): aviso opcional justo antes de tocar una parte de la superficie. Con él se deshace y se guarda. */
+   - antes(x0,y0,x1,y1): aviso opcional justo antes de tocar una parte de la superficie. Con él se deshace y se guarda.
+   - zoom: cuánto se ha acercado la vista, para dibujar con más detalle.
+   - pasta: cuánta pintura carga el pincel (1 a 4). Con más, deja más cuerpo y dura lo mismo.
+   - gira(): el lápiz dice hacia dónde está girado y cuánto se tumba. Tumbado, el pincel apoya la panza. */
 {
 const B=8,C=9,lim=(v,a,b)=>v<a?a:v>b?b:v,mez=(a,b,t)=>a+(b-a)*t;
 const azar=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -91,7 +94,7 @@ class Superficie{
     g.uniform2f(this.U('t'),this.W,this.H)}
   sucio(x0,y0,x1,y1){const s=this.s;x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(this.W,Math.ceil(x1));y1=Math.min(this.H,Math.ceil(y1));if(x1<=x0||y1<=y0)return;
     this.s=s?[Math.min(s[0],x0),Math.min(s[1],y0),Math.max(s[2],x1),Math.max(s[3],y1)]:[x0,y0,x1,y1]}
-  mide(){const d=Math.min(devicePixelRatio||1,2),w=Math.round(this.cv.clientWidth*d),h=Math.round(this.cv.clientHeight*d);if(this.gl&&w&&(w!==this.cv.width||h!==this.cv.height)){this.cv.width=w;this.cv.height=h;this.rever=true}}
+  mide(){const c=this.cv,d0=Math.min(devicePixelRatio||1,2),z=this.zoom||1,d=z>1?Math.max(d0,Math.min(d0*z,this.W*1.7/c.clientWidth)):d0,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(this.gl&&w&&(w!==this.cv.width||h!==this.cv.height)){this.cv.width=w;this.cv.height=h;this.rever=true}}
   /* capa de pintura de grosor h sobre el fondo seco (Kubelka-Munk con espesor) */
   capa(i,b){const g=this.sec[i*B+b]/255,Rg=g*g,h=this.h[i];if(h<=.002)return Rg;
     const S=this.k[i*C+B],q=this.k[i*C+b]/S,R=1+q-Math.sqrt(q*q+2*q),I=1/R,z=S*h*CUERPO*(I-R);if(z>7)return R;
@@ -136,44 +139,50 @@ const N=96,CAP=150,PUNTA=62;
 class Pincel{
   constructor(){const r=azar(5);this.o=new Float32Array(N);this.v=new Float32Array(N);this.z=new Float32Array(N);this.L=new Float32Array(N);this.q=new Float32Array(N*C).fill(.05);this.f=new Float32Array(N);
     for(let i=0;i<N;i++){this.o[i]=lim(((i*.61803)%1)*2-1+(r()-.5)*.03,-1,1);this.v[i]=(r()*2-1)*Math.sqrt(1-this.o[i]**2*.8);this.z[i]=r();this.f[i]=r()*6.28}
-    this.R=22;this.suelta=null}
+    this.R=22;this.suelta=null;this.pasta=1;this.salto=2.2;this.giro=null;this.peso=this.incl=0}
+  /* giro: hacia dónde avanza de plano (radianes) · peso: cuánto manda frente al trazo · incl: 0 de pie, 1 tumbado */
+  gira(o){this.giro=o?o.giro:null;this.peso=o?o.peso:0;this.incl=o?o.incl:0}
+  /* para arrepentirse de una pincelada */
+  estado(){return[this.L.slice(),this.q.slice(),this.pasta]}
+  vuelve(s){this.S=null;this.L.set(s[0]);this.q.set(s[1]);this.pasta=s[2]}
   get carga(){let s=0;for(const l of this.L)s+=l;return s/N}
   color(){const k=new Float32Array(C);for(let i=0;i<N;i++)for(let b=0;b<C;b++)k[b]+=this.q[i*C+b]/N;return k}
   /* una pizca: añade t partes de pintura al pincel ya cargado */
   pizca(q,t){for(let i=0;i<N;i++){this.L[i]=Math.max(this.L[i],.75);for(let b=0;b<C;b++)this.q[i*C+b]=mez(this.q[i*C+b],q[b],t)}}
   moja(q,carga=1,resto=.003){for(let i=0;i<N;i++){this.L[i]=carga*(.62+.55*this.z[(i*37)%N]);for(let b=0;b<C;b++)this.q[i*C+b]=mez(q[b],this.q[i*C+b],resto)}}
-  trapo(){for(let i=0;i<N;i++){this.L[i]*=.02}}
+  trapo(){this.pasta=1;for(let i=0;i<N;i++){this.L[i]*=.02}}
   /* R en puntos de la superficie; pelo: una cerda que se escapa */
-  baja(S,x,y,p,R=this.R,pelo=0){this.S=S;this.r=R;this.a=null;this.x=this.mx=x;this.y=this.my=y;this.p=p;this.resto=0;this.d=0;this.ux=this.uy=null;this.pelo=pelo;this.paso(x,y,p*.8)}
+  baja(S,x,y,p,R=this.R,pelo=0){this.S=S;this.r=R;this.a=this.giro!=null&&this.peso>.5?this.giro:null;this.x=this.mx=x;this.y=this.my=y;this.p=p;this.resto=0;this.d=0;this.ux=this.uy=null;this.pelo=pelo;this.paso(x,y,p*.8)}
   mueve(x,y,p){const nx=mez(this.x,x,.7),ny=mez(this.y,y,.7);if(Math.hypot(nx-this.x,ny-this.y)<.4)return;
     const kx=(this.x+nx)/2,ky=(this.y+ny)/2;this.tramo(this.mx,this.my,this.x,this.y,kx,ky,this.p,p);this.mx=kx;this.my=ky;this.x=nx;this.y=ny;this.p=p}
   sube(){if(this.S&&this.d>2)this.tramo(this.mx,this.my,(this.mx+this.x)/2,(this.my+this.y)/2,this.x,this.y,this.p,this.p*.25);this.S=null}
-  tramo(ax,ay,cx,cy,bx,by,p0,p1){const l=Math.hypot(cx-ax,cy-ay)+Math.hypot(bx-cx,by-cy);if(!l)return;const e=lim(this.r*.07,1,2.2);let s=e-this.resto;
-    for(;s<=l;s+=e){const t=s/l,u=1-t,a=Math.atan2(u*(cy-ay)+t*(by-cy),u*(cx-ax)+t*(bx-cx));
-      let g=0;if(this.a==null)this.a=a;else{const k=a-this.a;g=Math.atan2(Math.sin(k),Math.cos(k))*Math.min(1,e/(this.r*.6))}
+  tramo(ax,ay,cx,cy,bx,by,p0,p1){const l=Math.hypot(cx-ax,cy-ay)+Math.hypot(bx-cx,by-cy);if(!l)return;const e=lim(this.r*.07,Math.min(1,this.salto),this.salto);let s=e-this.resto;
+    for(;s<=l;s+=e){const t=s/l,u=1-t,G=this.giro!=null;let a=Math.atan2(u*(cy-ay)+t*(by-cy),u*(cx-ax)+t*(bx-cx));
+      if(G)a+=Math.atan(Math.tan(this.giro-a))*this.peso;
+      let g=0;if(this.a==null)this.a=a;else{const k=a-this.a;g=(G?Math.atan(Math.tan(k)):Math.atan2(Math.sin(k),Math.cos(k)))*Math.min(1,e/(this.r*.6))}
       const x=u*u*ax+2*u*t*cx+t*t*bx,y=u*u*ay+2*u*t*cy+t*t*by,p=mez(p0,p1,t),X=this.ux??x,Y=this.uy??y;
       /* si gira, pasos intermedios: la punta de fuera recorre más que el centro */
       const m=Math.min(12,Math.ceil(Math.abs(g)*this.r/1.6)||1);for(let i=1;i<=m;i++){this.a+=g/m;this.d+=e/m;this.paso(mez(X,x,i/m),mez(Y,y,i/m),p,1/m)}
       this.ux=x;this.uy=y}
     this.resto=l-(s-e)}
   paso(x,y,p,f1=1){const s1=mez(1,f1,.75);const S=this.S,{W,H,k,h,zona:Z}=S,{o,v,z,L,q,f}=this,a=this.a??-.6,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx;
-    const R=this.r*(.5+.62*p),n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,rt=S.trama>0?1:.4;
-    if(S.antes){const m=R*(this.pelo?1.7:1.2)+rk*2+4;S.antes(x-m,y-m,x+m,y+m)}
+    const I=this.incl,pa=1+(this.pasta-1)*1.6,lar=.34-.12*this.peso+.3*I,R=this.r*(.5+.62*p),n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,rt=S.trama>0?1:.4;
+    if(S.antes){const m=R*((this.pelo?1.7:1.2)+I)+rk*2+4;S.antes(x-m,y-m,x+m,y+m)}
     for(let i=0;i<n;i++){
-      const w=o[i]+Math.sin(this.d*.012+f[i])*.035,bx=x+nx*w*R+tx*v[i]*R*.34,by=y+ny*w*R+ty*v[i]*R*.34;
-      const l=L[i],llega=l*1.9+p*.95-.62-z[i]*.42,borde=Math.abs(w)>.84?1.45:1;let pone=0,coge=0;
+      const w=o[i]+Math.sin(this.d*.012+f[i])*.035,bx=x+nx*w*R+tx*v[i]*R*lar,by=y+ny*w*R+ty*v[i]*R*lar;
+      const gr=pa>1?lim(1+(pa-1)*.32*(z[(i*53)%N]*2-1.1),.12,3):1;const l=L[i],llega=l*1.9+p*.95-.62-z[i]*.42,borde=Math.abs(w)>.84?1.45:1;let pone=0,coge=0;
       const x0=Math.max(1,Math.ceil(bx-rk)),x1=Math.min(W-2,Math.floor(bx+rk)),y0=Math.max(1,Math.ceil(by-rk)),y1=Math.min(H-2,Math.floor(by+rk)),qi=i*C;
       for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){const D=((X-bx)**2+(Y-by)**2)/rr;if(D>=1)continue;
         const j=Y*W+X;if(Z&&!Z[j])continue;const hj=h[j],c=lim((llega+(TR[(Y&255)*256+(X&255)]-.5)*1.5*rt+Math.min(hj,.5)*(.7+1.1*Math.max(0,.5-l)))*2.2,0,1)*(1-D);if(c<=.01)continue;
-        const saca=hj*c*.13*s1,mete=l*c*.125*borde*s1,q0=hj-saca,J=j*C;
-        if(saca>1e-5){const t=saca/(saca+l*PUNTA*.25+.3);for(let b=0;b<C;b++)q[qi+b]+=(k[J+b]-q[qi+b])*t}
+        const saca=hj*c*.13*s1,mete=l*c*.125*borde*s1*pa*gr,q0=hj-saca,J=j*C;
+        if(saca>1e-5){const t=saca/(saca+l*PUNTA*.25*pa+.3);for(let b=0;b<C;b++)q[qi+b]+=(k[J+b]-q[qi+b])*t}
         if(mete>1e-6){const t=mete/(mete+Math.min(q0,.34)*.55+1e-5);for(let b=0;b<C;b++)k[J+b]+=(q[qi+b]-k[J+b])*t}
         h[j]=q0+mete;pone+=mete;coge+=saca}
-      L[i]=lim(l+(coge-pone)/CAP*(n/60),0,1.3);
+      L[i]=lim(l+(coge-pone)/(CAP*pa)*(n/60),0,1.3);
       /* la cerda abre surco: aparta un poco de pintura hacia fuera */
       const cx=Math.round(bx),cy=Math.round(by);if(cx>3&&cy>3&&cx<W-4&&cy<H-4){const s=w>0?1:-1,g=rk*1.3+1,j=cy*W+cx,m=Math.round(cy+ny*s*g)*W+Math.round(cx+nx*s*g),u=h[j]*.055*p*borde*f1;
         if(m>=0&&m<h.length&&u>1e-4&&!(Z&&!(Z[m]&&Z[j]))){const t=u/(u+h[m]+1e-5);for(let b=0;b<C;b++)k[m*C+b]+=(k[j*C+b]-k[m*C+b])*t;h[j]-=u;h[m]+=u}}}
-    let E=R*1.15+rk+4;
+    let E=R*(1.15+I)+rk+4;
     if(this.pelo&&this.d>this.r&&this.d<this.r*9){const w=this.pelo*(1.25+.22*Math.sin(this.d*.03)),X=Math.round(x+nx*w*R),Y=Math.round(y+ny*w*R);E=R*1.6+6;
       for(const[i,j]of[[0,0],[1,0],[0,1]]){const m=(Y+j)*W+X+i;if(!(Z&&!Z[m])&&X>1&&Y>1&&X<W-2&&Y<H-2){const u=.07*Math.min(1,this.carga*2),t=u/(u+h[m]*.3+1e-5);for(let b=0;b<C;b++)k[m*C+b]+=(q[b]-k[m*C+b])*t;h[m]+=u}}}
     S.sucio(x-E,y-E,x+E,y+E)}

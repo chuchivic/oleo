@@ -1,21 +1,39 @@
 /* Óleo: un lienzo, un pincel y una paleta. El motor está en pintura.js; deshacer y guardar, en cuadro.js. */
 {
 const $ = s => document.querySelector(s);
-const { Pincel, PIG, mezcla, css, lim, mez } = Pintura;
+const { Pincel, Hoja, PIG, mezcla, css, lim, mez } = Pintura;
 
-const TUBOS = [
-  ['blanco', 'Blanco'], ['amarillo', 'Amarillo limón'], ['ocre', 'Ocre'], ['bermellon', 'Bermellón'], ['laca', 'Carmín'],
-  ['sombra', 'Tierra de sombra'], ['viridiana', 'Verde viridiana'], ['ultramar', 'Azul ultramar'], ['negro', 'Negro']];
+const NOMBRES = {
+  blanco: 'Blanco', amarillo: 'Amarillo limón', ocre: 'Ocre', bermellon: 'Bermellón', laca: 'Carmín',
+  sombra: 'Tierra de sombra', viridiana: 'Verde viridiana', ultramar: 'Azul ultramar', negro: 'Negro'};
+/* paletas de color. mezclas: las dos que salen empezadas. guarda: con qué nombre se guardan en el aparato */
+const PALETAS = {
+  basica: { nombre: 'Básica', guarda: 'paleta', tubos: ['blanco', 'amarillo', 'ocre', 'bermellon', 'laca', 'sombra', 'viridiana', 'ultramar', 'negro'], mezclas: [['amarillo', 'ultramar'], ['blanco', 'bermellon']] },
+  zorn: { nombre: 'Zorn', guarda: 'paleta-zorn', tubos: ['blanco', 'ocre', 'bermellon', 'negro'], mezclas: [['ocre', 'negro'], ['blanco', 'bermellon']] }};
+/* tablas donde se mezcla. trama: cuánto agarra; tinte(x, y, alto): luz de cada punto */
+const TABLAS = {
+  madera: { nombre: 'Madera', color: { ocre: 5, sombra: 3, bermellon: .5, blanco: .7 }, trama: .12, brillo: .6,
+    tinte: (x, y) => .86 + .09 * Math.sin(y * .16 + 2.2 * Math.sin(x * .006 + y * .011) + .8 * Math.sin(x * .017)) + .05 * Math.sin(y * .9 + x * .01) },
+  /* cristal sobre un cartón gris cálido, como el de Richard Schmid */
+  cristal: { nombre: 'Cristal', color: { blanco: 5, negro: .42, ocre: .75, sombra: .3 }, trama: 0, brillo: .95,
+    tinte: (x, y, H) => { const b = Math.min(x, PW - 1 - x, y, H - 1 - y); return b < 3 ? 1.35 : b < 9 ? .62 + b * .035 : 1 + .035 * Math.sin((x + y * .7) * .006 + 1) + .03 * Math.max(0, Math.sin((x + y * .7) * .0035 + .4)) ** 12; } }};
 const TELAS = {
   cruda: ['Cruda', { blanco: 12, ocre: .16, sombra: .05 }],
   gris: ['Gris', { blanco: 3, negro: .35, ocre: .3 }],
   ocre: ['Ocre', { ocre: 3, blanco: 2.4, sombra: .5 }],
   tierra: ['Tierra', { sombra: 5, ocre: 3, blanco: 1.2, bermellon: .4 }]};
-const PUNTOS = 1.05e6;                          // tamaño del lienzo, en puntos
+const PUNTOS = Math.min(screen.width, screen.height) >= 700 ? 1.6e6 : 1.05e6;   // tamaño del lienzo, en puntos
 const FORMAS = { ajustado: ['A tu pantalla', 0], alto: ['Vertical', 3 / 4], ancho: ['Apaisado', 4 / 3], cuadrado: ['Cuadrado', 1] };
 
-const pincel = new Pincel;
-let lienzo, paleta, tela = 'cruda', luz = 218;
+/* cada útil conserva la pintura que lleva. ancho: cuánto más ancho que el pincel */
+const UTILES = {
+  pincel: { nombre: 'Pincel', ancho: 1, u: new Pincel },
+  espatula: { nombre: 'Espátula', ancho: 1.5, u: new Hoja('espatula') },
+  lisa: { nombre: 'Cuña lisa', ancho: 2.4, u: new Hoja('lisa') },
+  peine: { nombre: 'Cuña de peine', ancho: 2.4, u: new Hoja('peine') },
+  mellada: { nombre: 'Cuña mellada', ancho: 2.4, u: new Hoja('mellada') }};
+let util = 'pincel', pincel = UTILES.pincel.u;
+let lienzo, paleta, tela = 'cruda', luz = 218, colores = 'basica', tabla = 'madera';
 
 /* ---------- avisos ---------- */
 let reloj = 0;
@@ -24,49 +42,69 @@ const calla = () => { clearTimeout(reloj); $('#voz').classList.remove('si'); };
 
 /* ---------- pincel ---------- */
 const recuerda = (n, v) => { try { if (v === undefined) return localStorage.getItem('oleo.' + n); localStorage.setItem('oleo.' + n, v); } catch { return null; } };
-const radio = () => mez(2, 46, ($('#ancho').value / 100) ** 1.6);   // en píxeles de pantalla
+const radio = () => mez(2, 46, ($('#ancho').value / 100) ** 1.6) * UTILES[util].ancho;   // en píxeles de pantalla
 const mira = () => {
   const p = $('#pincel'), c = lim(pincel.carga, 0, 1), lleva = c > .03;
   p.style.setProperty('--q', c * 100 + '%');
+  p.style.setProperty('--m', c * (pincel.pasta - 1) / 3 * 100 + '%');
   p.classList.toggle('lleva', lleva);
   p.firstChild.style.background = lleva ? css(pincel.color()) : '';
-  p.setAttribute('aria-label', lleva ? `Pincel: queda un ${Math.round(c * 100)} % de pintura` : 'Pincel sin pintura');
+  p.setAttribute('aria-label', lleva ? `${UTILES[util].nombre}: queda un ${Math.round(c * 100)} % de pintura. Cambiar de útil` : `${UTILES[util].nombre} sin pintura. Cambiar de útil`);
 };
-const coge = n => { pincel.moja(PIG[n], 1.05); mira(); di(TUBOS.find(t => t[0] === n)[1], 1200); };
+/* un toque coge lo normal. Otro toque en el mismo montón, o quedarse quieto encima, coge más */
+let ultimo = null, creciendo = 0;
+const carga = (n, pasta) => { pincel.pasta = lim(pasta, 1, 4); pincel.moja(PIG[n], 1.05); mira(); di(NOMBRES[n] + (pasta < 1.5 ? '' : pasta < 2.5 ? ', más pasta' : pasta < 3.8 ? ', mucha pasta' : ', a tope de pasta'), 1200); };
+const coge = n => { carga(n, ultimo === n ? pincel.pasta + 1 : 1); ultimo = n; };
+const paraDeCrecer = () => { clearInterval(creciendo); creciendo = 0; };
+const crece = n => { paraDeCrecer(); const t = performance.now(); creciendo = setInterval(() => { if (performance.now() - t < 350) return; carga(n, pincel.pasta + .12); if (pincel.pasta >= 4) paraDeCrecer(); }, 60); };
+const elige = n => { util = n; pincel = UTILES[n].u; ultimo = null; for (const b of document.querySelectorAll('#utiles button')) b.setAttribute('aria-pressed', b.dataset.n === n); $('#pincel').classList.toggle('hoja', n !== 'pincel'); mira(); };
 
 /* ---------- paleta ---------- */
-const PW = 800, CELDA = PW / TUBOS.length, PR = CELDA * .37, PY = PR * 1.4;
-const lado = matchMedia('(min-aspect-ratio:1/1)');
-const altoPaleta = () => lado.matches ? 860 : 470;
-const montones = () => TUBOS.forEach(([n], i) => paleta.S.monton((i + .5) * CELDA, PY, PR, PIG[n], i + 1));
-const enMonton = (x, y) => { const i = lim(x / CELDA | 0, 0, TUBOS.length - 1); return y < PY + PR * 1.15 && Math.hypot(x - (i + .5) * CELDA, y - PY) < PR * 1.3 ? TUBOS[i][0] : null; };
+const PW = 800, LOSA = 64;
+const lado = matchMedia('(min-aspect-ratio:1/1)'), fijo = matchMedia('(min-aspect-ratio:1/1) and (min-height:760px)');
+const tubos = () => PALETAS[colores].tubos;
+const sitioDe = i => { const c = PW / tubos().length, r = Math.min(c * .37, 46); return [(i + .5) * c, r * 1.4, r]; };
+const montones = () => tubos().forEach((n, i) => paleta.S.monton(...sitioDe(i), PIG[n], i + 1));
+const enMonton = (x, y) => tubos().find((n, i) => { const [a, b, r] = sitioDe(i); return y < b + r * 1.15 && Math.hypot(x - a, y - b) < r * 1.3; });
+/* sitio que puede ocupar la paleta, en píxeles: a un lado llena la columna; debajo, un tercio de la pantalla */
+const huecoPaleta = () => { const w = $('#mesa').clientWidth, h = innerHeight; return lado.matches ? [w, h - $('#barra').offsetHeight - (fijo.matches ? $('#cajon').offsetHeight : 0)] : [w, h * .42]; };
+/* alto en losas enteras: así, al girar, lo que no cabe sigue guardado */
+const altoPaleta = () => { const [w, h] = huecoPaleta(), n = lado.matches ? lim(h / w * PW, 640, 1216) : lim(innerHeight * .3 / w * PW, 384, 512); return Math.floor(n / LOSA + (lado.matches ? 0 : .5)) * LOSA; };
 /* un lienzo gráfico nuevo en el sitio del viejo: el tamaño de las texturas no se puede cambiar */
 const estrena = id => { const v = $(id), n = v.cloneNode(false); n.removeAttribute('width'); n.removeAttribute('height'); v.replaceWith(n); return n; };
-function hazPaleta() {
-  const vieja = paleta, H = altoPaleta(), cv = estrena('#paleta');
-  paleta = new Cuadro(cv, 'paleta', PW, H, { fondo: mezcla({ ocre: 5, sombra: 3, bermellon: .5, blanco: .7 }), trama: .12, brillo: .6 });
-  const { sec } = paleta.S;                     // veta de la madera
-  for (let y = 0; y < H; y++) for (let x = 0; x < PW; x++) {
-    const v = Math.sqrt(.86 + .09 * Math.sin(y * .16 + 2.2 * Math.sin(x * .006 + y * .011) + .8 * Math.sin(x * .017)) + .05 * Math.sin(y * .9 + x * .01));
-    for (let b = 0; b < 8; b++) sec[(y * PW + x) * 8 + b] *= v;
-  }
-  if (vieja) {                                  // al girar el aparato, las mezclas siguen en su sitio
+function ponTabla(n) {
+  tabla = TABLAS[n] ? n : 'madera';
+  const { S } = paleta, { color, trama, brillo, tinte } = TABLAS[tabla], q = mezcla(color), H = S.H;
+  const base = Array.from({ length: 8 }, (_, b) => { const k = q[b] / q[8]; return Math.sqrt(1 + k - Math.sqrt(k * k + 2 * k)) * 255; });
+  for (let y = 0; y < H; y++) for (let x = 0; x < PW; x++) { const v = Math.sqrt(tinte(x, y, H)); for (let b = 0; b < 8; b++) S.sec[(y * PW + x) * 8 + b] = Math.min(255, base[b] * v); }
+  S.trama = trama; S.brillo = brillo; S.sucio(0, 0, PW, H);
+}
+async function hazPaleta() {
+  const vieja = paleta, H = altoPaleta(), cv = estrena('#paleta'), { guarda, tubos: t } = PALETAS[colores], mia = paleta = new Cuadro(cv, guarda, PW, H, { fondo: PIG.blanco });
+  ponTabla(tabla);
+  if (vieja?.nombre === guarda) {               // otro tamaño: las mezclas siguen en su sitio
     const n = PW * Math.min(H, vieja.S.H);
-    paleta.S.h.set(vieja.S.h.subarray(0, n));
-    paleta.S.k.set(vieja.S.k.subarray(0, n * 9));
-    vieja.S.gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    mia.S.h.set(vieja.S.h.subarray(0, n));
+    mia.S.k.set(vieja.S.k.subarray(0, n * 9));
   }
-  mano(paleta, cv, true);
+  mano(mia, cv, true);
   montones();
-  $('#tubos').innerHTML = TUBOS.map(([n, t], i) => `<button data-n="${n}" aria-label="${t}" style="left:${(i + .5) * CELDA / PW * 100}%;top:${PY / H * 100}%;width:${PR * 2.3 / PW * 100}%"></button>`).join('');
+  $('#tubos').innerHTML = t.map((n, i) => { const [x, y, r] = sitioDe(i); return `<button data-n="${n}" aria-label="${NOMBRES[n]}" style="left:${x / PW * 100}%;top:${y / H * 100}%;width:${r * 2.3 / PW * 100}%"></button>`; }).join('');
+  encaja(); alumbra();
+  if (vieja) { const g = vieja.guarda(); vieja.S.gl?.getExtension('WEBGL_lose_context')?.loseContext(); await g; }
+  const habia = await mia.recupera(), marca = 'vista-' + guarda;
+  if (paleta !== mia) return;
+  if (!habia && !await Cuadro.datos.lee(marca) && !mia.S.h.some((v, i) => v && i > PW * 160)) muestra();
+  Cuadro.datos.pon(marca, true);
+  montones();
 }
 $('#tubos').onclick = e => { const b = e.target.closest('button'); if (b) coge(b.dataset.n); };
-/* dos mezclas empezadas, para que se vea que la madera sirve para mezclar */
+/* dos mezclas empezadas, para que se vea que la tabla sirve para mezclar */
 function muestra() {
-  const r = new Pincel, y = paleta.S.H * .52;
+  const r = new Pincel, y = Math.min(paleta.S.H * .52, 330);
   /* zigzag de x0 a x1: varias pasadas de arriba abajo */
   const barre = (x0, x1, n, a = 34) => { r.baja(paleta.S, x0, y - a, .7, 20); for (let i = 1; i <= n * 8; i++) { const t = i / (n * 8); r.mueve(mez(x0, x1, t), y - a * Math.cos(t * n * Math.PI), .72); } r.sube(); };
-  for (const [x, a, b] of [[60, 'amarillo', 'ultramar'], [330, 'blanco', 'bermellon']]) {
+  for (const [x, [a, b]] of PALETAS[colores].mezclas.map((m, i) => [60 + i * 270, m])) {
     r.moja(PIG[b], .9, 0); barre(x + 150, x + 105, 4, 26);
     r.moja(PIG[a], 1.25, 0); barre(x, x + 80, 6);
     r.moja(PIG[a], 1.25, 0); barre(x + 10, x + 125, 9); barre(x + 120, x + 70, 5);
@@ -80,36 +118,114 @@ function hazLienzo(W, H, color) {
   lienzo = new Cuadro(cv, 'lienzo', W, H, { fondo: mezcla(TELAS[tela][1]), trama: .5, brillo: .5 });
   viejo?.S.gl?.getExtension('WEBGL_lose_context')?.loseContext();
   mano(lienzo, cv, false);
+  vista = { z: 1, x: 0, y: 0 };
   encaja(); alumbra(); botones();
 }
 const hueco = () => { const s = $('#sitio'), p = parseFloat(getComputedStyle(s).paddingTop) || 0, m = lado.matches && innerWidth > 1000 ? 28 : 0; return [s.clientWidth - m * 2, s.clientHeight - p - m * 2]; };
 const medidas = f => { const [w, h] = hueco(), r = FORMAS[f][1] || lim(w / h, .5, 2); return [Math.round(Math.sqrt(PUNTOS * r)), Math.round(Math.sqrt(PUNTOS / r))]; };
-function encaja() {
+function encaja() {                             // primero la paleta: el lienzo se queda con lo que sobra
+  const t = $('#tabla').style, [pw, ph] = huecoPaleta(), P = paleta.S, a = Math.min(pw, ph * PW / P.H);
+  t.width = a + 'px'; t.height = a * P.H / PW + 'px'; $('#mesa').style.setProperty('--alto', t.height);
+  P.mide();
   if (!lienzo) return;
   const [w, h] = hueco(), { W, H } = lienzo.S, e = Math.min(w / W, h / H), m = $('#marco').style;
   m.width = W * e + 'px'; m.height = H * e + 'px';
-  const t = $('#tabla').style, ancho = $('#mesa').clientWidth, tope = innerHeight * (lado.matches ? 1 : .42) - (lado.matches ? 58 : 0), P = paleta.S;
-  const a = Math.min(ancho, tope * PW / P.H);
-  t.width = a + 'px'; t.height = a * P.H / PW + 'px';
-  lienzo.S.mide(); P.mide();
+  mueveVista(); nitida();
 }
 const alumbra = () => { const a = luz * Math.PI / 180; for (const c of [lienzo, paleta]) if (c) { c.S.luz = [Math.cos(a) * .88, Math.sin(a) * .88, .44]; c.S.rever = true; } };
 const botones = () => { $('#deshacer').disabled = !lienzo.historia.length; };
 
+/* ---------- zoom: dos dedos, o la rueda del ratón ---------- */
+let vista = { z: 1, x: 0, y: 0 }, gesto = null, trazo = null;   // trazo: la pincelada en marcha en el lienzo
+const ZMAX = 8, dedos = new Map;
+function mueveVista() {
+  const m = $('#marco'), s = $('#sitio'), v = vista;
+  if (v.z < 1.04) vista = { z: 1, x: 0, y: 0 };
+  else {                                        // el centro de la pantalla siempre cae dentro del cuadro
+    const cx = s.clientWidth / 2 - m.offsetLeft, cy = s.clientHeight / 2 - m.offsetTop;
+    v.x = lim(v.x, cx - m.offsetWidth * v.z, cx); v.y = lim(v.y, cy - m.offsetHeight * v.z, cy);
+  }
+  const { z, x, y } = vista;
+  m.style.transform = z === 1 ? '' : `translate(${x}px,${y}px) scale(${z})`;
+  m.style.setProperty('--z', z);
+  $('#encajar').hidden = z === 1;
+  $('#encajar').textContent = '×' + z.toLocaleString('es', { maximumFractionDigits: 1 });
+}
+/* al parar, el lienzo se redibuja con el detalle que pide el zoom */
+const nitida = () => { lienzo.S.zoom = vista.z; lienzo.S.mide(); lienzo.S.pinta(); };
+/* acerca hasta z dejando quieto el punto (px, py) de la pantalla, que antes estaba en (ox, oy) */
+const acerca = (de, z, px, py, ox = px, oy = py) => {
+  const m = $('#marco'), r = $('#sitio').getBoundingClientRect(), bx = r.left + m.offsetLeft, by = r.top + m.offsetTop, k = (z = lim(z, 1, ZMAX)) / de.z;
+  vista = { z, x: px - bx - (ox - bx - de.x) * k, y: py - by - (oy - by - de.y) * k };
+};
+{
+  const s = $('#sitio'), par = () => { const [a, b] = [...dedos.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  const o = { capture: true };
+  s.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || e.target.closest('button')) return;
+    const t = performance.now();
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, t });
+    if (dedos.size > 2) { e.stopPropagation(); return; }
+    if (dedos.size < 2) return;
+    e.stopPropagation();
+    /* no hay zoom con el lápiz apoyado, ni con la palma, ni a mitad de una pincelada larga */
+    const [a] = dedos.values();
+    if (trazo && !(trazo.tipo === 'touch' && trazo.breve())) return;
+    if (conLapiz && t - conLapiz < 4000 && t - a.t > 400) return;
+    trazo?.anula(); cierraCajon(); calla();
+    gesto = { p: par(), v: { ...vista } };
+  }, o);
+  s.addEventListener('pointermove', e => {
+    const q = dedos.get(e.pointerId);
+    if (!q) return;
+    q.x = e.clientX; q.y = e.clientY;
+    if (!gesto) return;
+    e.stopPropagation();
+    const p = par();
+    acerca(gesto.v, gesto.v.z * p.d / gesto.p.d, p.x, p.y, gesto.p.x, gesto.p.y); mueveVista();
+  }, o);
+  const fin = e => { if (dedos.delete(e.pointerId) && gesto && dedos.size < 2) { gesto = null; nitida(); } };
+  s.addEventListener('pointerup', fin, o);
+  s.addEventListener('pointercancel', fin, o);
+  let tr = 0;
+  s.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (trazo) return;
+    acerca(vista, vista.z * Math.exp(-lim(e.deltaY * (e.deltaMode ? 30 : 1), -120, 120) * (e.ctrlKey ? .01 : .002)), e.clientX, e.clientY); mueveVista();
+    clearTimeout(tr); tr = setTimeout(nitida, 160);
+  }, { passive: false });
+  $('#encajar').onclick = () => { vista = { z: 1, x: 0, y: 0 }; mueveVista(); nitida(); };
+}
+
 /* ---------- la mano: dedo, ratón, lápiz o teclado ---------- */
 let conLapiz = 0;                               // mientras se usa el lápiz, la palma no pinta
+/* giro e inclinación del lápiz. Si el lápiz sabe cuánto rueda sobre sí mismo, manda eso;
+   si no, manda hacia dónde se tumba: al girar la mano, gira el pincel */
+let rueda = false, giroS = null;
+const medio = a => Math.atan(Math.tan(a)), rampa = (v, a, b) => { v = lim((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+function postura(e) {
+  if (e.pointerType !== 'pen') return null;
+  let alt = e.altitudeAngle, az = e.azimuthAngle;
+  if (alt === undefined || (e.tiltX || e.tiltY) && alt > 1.57) { const x = Math.tan((e.tiltX || 0) * Math.PI / 180), y = Math.tan((e.tiltY || 0) * Math.PI / 180); alt = Math.atan2(1, Math.hypot(x, y)); az = Math.atan2(y, x); }
+  if (e.twist) rueda = true;
+  const cae = 90 - alt * 180 / Math.PI, g = rueda ? e.twist * Math.PI / 180 + Math.PI / 2 : az;   // cae: grados desde la vertical
+  giroS = giroS === null ? g : giroS + medio(g - giroS) * .4;
+  return { giro: giroS, peso: rueda ? 1 : rampa(cae, 12, 45), incl: rampa(cae, 28, 68) };
+}
 function mano(cuadro, cv, pal) {
   const S = cuadro.S;
-  let id = null, tipo = '', v = 0, ux, uy, ut, k = null, tecla = false;
+  let id = null, tipo = '', v = 0, ux, uy, ut, k = null, tecla = false, antes;
   const xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * S.W, (e.clientY - r.top) / r.height * S.H]; };
-  const escala = () => S.W / cv.clientWidth;
+  const escala = () => S.W / cv.clientWidth / (pal ? 1 : vista.z);
   const presion = e => e.pointerType === 'pen' && e.pressure ? lim(e.pressure * 1.25, .1, 1) : 0;
-  const abre = (x, y, p) => {
+  const abre = (x, y, p, o = null) => {
     cierraCajon();
+    pincel.gira(o);
     const m = pal && enMonton(x, y);
-    if (m) coge(m);
-    else if (!pal) { if (pincel.carga < .04) di('El pincel va seco: arrastra, pero no pinta. Coge color.'); else calla(); cuadro.empieza(); }
-    pincel.baja(S, x, y, p, radio() * escala());
+    if (m) { coge(m); crece(m); } else ultimo = null;
+    pincel.golpea = !m;
+    if (!pal) { if (util === 'pincel' && pincel.carga < .04) di('El pincel va seco: arrastra, pero no pinta. Coge color.'); else calla(); cuadro.empieza(); antes = pincel.estado(); const t0 = performance.now(); trazo = { tipo, anula, breve: () => performance.now() - t0 < 500 || pincel.d < 14 * escala() }; }
+    pincel.baja(S, x, y, p, Math.max(1.2, radio() * escala()));
     v = p; ux = x; uy = y; ut = performance.now();
   };
   const sigue = (x, y, e) => {
@@ -118,28 +234,37 @@ function mano(cuadro, cv, pal) {
     /* sin lápiz, la velocidad hace de presión: deprisa, el pincel apoya menos */
     v = mez(v, presion(e) || lim(.82 - d / Math.max(1, t - ut) * .13, .4, .82), .25);
     ux = x; uy = y; ut = t;
+    if (creciendo && !enMonton(x, y)) paraDeCrecer();
+    pincel.gira(postura(e));
     pincel.mueve(x, y, v);
   };
+  /* la pincelada no iba en serio: era el primer dedo de un zoom, o la palma */
+  const anula = () => {
+    pincel.vuelve(antes); punta();
+    id = null; tecla = false; trazo = null; cuadro.anula(); mira();
+  };
   const cierra = () => {
-    pincel.sube(); id = null; tecla = false; mira();
+    paraDeCrecer(); pincel.sube(); id = null; tecla = false; if (!pal) { trazo = null; if (tipo === 'touch') punta(); } mira();
     if (pal) montones(); else { cuadro.acaba(); botones(); }
     guardaLuego();
   };
   cv.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'pen') { conLapiz = performance.now(); if (id != null && tipo === 'touch') { cierra(); if (!pal) { cuadro.deshace(); botones(); } } }
+    if (e.pointerType === 'pen') { conLapiz = performance.now(); if (id != null && tipo === 'touch') pal ? cierra() : anula(); }
     else if (e.pointerType === 'touch' && !pal && conLapiz && performance.now() - conLapiz < 4000) return;
-    if (e.button || id != null) return;
+    if (e.button || id != null || gesto) return;
     if (tecla) cierra();
     id = e.pointerId; tipo = e.pointerType;
     try { cv.setPointerCapture(id); } catch {}
-    abre(...xy(e), presion(e) || .62);
+    giroS = null;
+    abre(...xy(e), presion(e) || .62, postura(e));
   });
   cv.addEventListener('pointermove', e => {
     if (e.pointerType === 'pen') conLapiz = performance.now();
-    if (!pal && e.pointerType !== 'touch') punta(...xy(e));
+    if (!pal && id === null && e.pointerType !== 'touch') punta(...xy(e), postura(e));
     if (e.pointerId !== id) return;
     const l = e.getCoalescedEvents?.() || [];
     for (const x of l.length ? l : [e]) sigue(...xy(x), x);
+    if (!pal && (tipo !== 'touch' || util !== 'pincel')) punta(...xy(e), pincel.a == null ? null : { giro: pincel.a, peso: util !== 'pincel' || tipo === 'pen' ? Math.max(pincel.peso, util === 'pincel' ? 0 : 1) : 0, incl: pincel.incl });
     mira();
   });
   const fin = e => { if (e.pointerId === id) cierra(); };
@@ -160,10 +285,13 @@ function mano(cuadro, cv, pal) {
   cv.addEventListener('blur', () => { if (tecla) cierra(); punta(); });
 }
 /* el contorno del pincel sobre el lienzo; sin sitio, se esconde */
-function punta(x, y) {
+function punta(x, y, o) {
   const q = $('#punta').style;
   if (x === undefined) { q.opacity = 0; return; }
-  q.left = x / lienzo.S.W * 100 + '%'; q.top = y / lienzo.S.H * 100 + '%'; q.width = q.height = radio() * 2 + 'px'; q.opacity = 1;
+  const d = radio() * 2 / vista.z, hoja = util !== 'pincel';
+  q.left = x / lienzo.S.W * 100 + '%'; q.top = y / lienzo.S.H * 100 + '%'; q.width = d + 'px';
+  q.height = (hoja ? 5 / vista.z : o && o.peso > .25 ? d * (.34 - .12 * o.peso + .3 * o.incl) : d) + 'px';
+  q.rotate = (o ? o.giro + Math.PI / 2 : hoja ? -.6 + Math.PI / 2 : 0) + 'rad'; q.borderRadius = hoja ? '2px' : '50%'; q.opacity = 1;
 }
 
 /* ---------- guardar en el aparato ---------- */
@@ -177,17 +305,19 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) guard
 /* ---------- mandos ---------- */
 $('#ancho').value = recuerda('ancho') ?? 42;
 let tp = 0;
-$('#ancho').oninput = () => { recuerda('ancho', $('#ancho').value); punta(lienzo.S.W / 2, lienzo.S.H / 2); clearTimeout(tp); tp = setTimeout(punta, 700); };
-$('#trapo').onclick = () => { pincel.trapo(); mira(); di('Pincel limpio. Pásalo por la pintura fresca para fundirla.'); };
+$('#ancho').oninput = () => { recuerda('ancho', $('#ancho').value); { const a = $('#sitio').getBoundingClientRect(), b = $('#marco').getBoundingClientRect(); punta((a.left + a.width / 2 - b.left) / b.width * lienzo.S.W, (a.top + a.height / 2 - b.top) / b.height * lienzo.S.H); } clearTimeout(tp); tp = setTimeout(punta, 700); };
+$('#trapo').onclick = () => { pincel.trapo(); ultimo = null; mira(); di(util === 'pincel' ? 'Pincel limpio. Pásalo por la pintura fresca para fundirla.' : 'Limpia. Pásala por la pintura fresca.'); };
+const DICE = { pincel: 'Pincel', espatula: 'Espátula. Suave, deja pasta; fuerte, raspa.', lisa: 'Cuña lisa. Arrastra la pintura fresca.', peine: 'Cuña de peine. Abre surcos.', mellada: 'Cuña mellada. Cada pasada sale distinta.' };
+$('#pincel').onclick = () => { const si = !$('#utiles').classList.contains('si'); cierraCajon(); $('#utiles').classList.toggle('si', si); $('#pincel').setAttribute('aria-expanded', si); };
+$('#utiles').onclick = e => { const b = e.target.closest('button'); if (!b) return; elige(b.dataset.n); cierraCajon(); di(DICE[util]); };
 const deshace = () => { if (lienzo.abierto) return; if (lienzo.deshace()) guardaLuego(); botones(); };
 $('#deshacer').onclick = deshace;
 
-const cierraCajon = () => { $('#cajon').classList.remove('si'); $('#mas').setAttribute('aria-expanded', false); };
-$('#mas').onclick = () => $('#mas').setAttribute('aria-expanded', $('#cajon').classList.toggle('si'));
+const cierraCajon = () => { $('#cajon').classList.remove('si'); $('#mas').setAttribute('aria-expanded', false); $('#utiles').classList.remove('si'); $('#pincel').setAttribute('aria-expanded', false); };
+$('#mas').onclick = () => { const si = !$('#cajon').classList.contains('si'); cierraCajon(); $('#cajon').classList.toggle('si', si); $('#mas').setAttribute('aria-expanded', si); };
 const acto = (id, f) => { $(id).onclick = () => { cierraCajon(); f(); botones(); guardaLuego(); }; };
 acto('#secar', () => { lienzo.seca(); di('Seco. Lo que pintes ahora queda encima.'); });
 acto('#raspar', () => { lienzo.raspa(); di('Raspado. Encima se pinta muy bien.'); });
-acto('#madera', () => { paleta.S.antes(0, 0, PW, paleta.S.H); paleta.S.limpia(); montones(); });
 $('#luz').oninput = e => { luz = +e.target.value; recuerda('luz', luz); alumbra(); };
 
 /* la imagen sale al doble de tamaño, con su relieve y su luz */
@@ -206,6 +336,17 @@ $('#guardar').onclick = async () => {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: nombre });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 };
+
+/* paletas: colores y tabla */
+const muestrario = () => {
+  const op = (g, n, t, i, si) => `<label><input type="radio" name="${g}" value="${n}"${si ? ' checked' : ''}>${i}<span>${t}</span></label>`;
+  $('#colores').innerHTML = '<legend>Colores</legend>' + Object.entries(PALETAS).map(([n, p]) => op('colores', n, p.nombre, `<b>${p.tubos.map(t => `<i style="background:${css(PIG[t])}"></i>`).join('')}</b>`, n === colores)).join('');
+  $('#tablas').innerHTML = '<legend>Dónde mezclas</legend>' + Object.entries(TABLAS).map(([n, t]) => op('tabla', n, t.nombre, `<i class="${n}" style="background-color:${css(mezcla(t.color))}"></i>`, n === tabla)).join('');
+};
+$('#paletas').onclick = () => { cierraCajon(); muestrario(); $('#elige').showModal(); };
+$('#colores').onchange = e => { colores = e.target.value; recuerda('colores', colores); hazPaleta(); };
+$('#tablas').onchange = e => { ponTabla(e.target.value); recuerda('tabla', tabla); };
+$('#limpiar').onclick = () => { paleta.S.limpia(); paleta.olvida(); montones(); $('#elige').close(); };
 
 /* lienzo nuevo */
 $('#formas').insertAdjacentHTML('beforeend', Object.entries(FORMAS).map(([n, [t, r]], i) => `<label><input type="radio" name="forma" value="${n}"${i ? '' : ' checked'}><i data-r="${r}"></i>${t}</label>`).join(''));
@@ -226,14 +367,18 @@ $('#otro').onclose = async () => {
   apunta();
 };
 
-/* atajos: 1 a 9 colores, + y − grosor, T trapo, Ctrl+Z deshacer */
+/* atajos: 1 a 9 y 0 colores, + y − grosor, P pincel, E espátula, C cuñas, T trapo, Ctrl+Z deshacer */
 addEventListener('keydown', e => {
-  if ($('#otro').open) return;
+  if (document.querySelector('dialog[open]')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); deshace(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (TUBOS[e.key - 1]) coge(TUBOS[e.key - 1][0]);
+  const n = /^\d$/.test(e.key) && tubos()[(+e.key || 10) - 1];
+  if (n) coge(n);
   else if (e.key === '+' || e.key === '-') { $('#ancho').value = +$('#ancho').value + (e.key === '+' ? 6 : -6); $('#ancho').oninput(); }
   else if (e.key === 't') $('#trapo').click();
+  else if (e.key === 'p') elige('pincel');
+  else if (e.key === 'e') elige('espatula');
+  else if (e.key === 'c') { elige({ lisa: 'peine', peine: 'mellada' }[util] || 'lisa'); di(DICE[util]); }
   else if (e.key === 'Escape') cierraCajon();
 });
 
@@ -241,17 +386,20 @@ addEventListener('keydown', e => {
 (async () => {
   luz = +(recuerda('luz') ?? 218); $('#luz').value = luz;
   $('#volver').hidden = !/github\.io$|^localhost$|^127\./.test(location.hostname);
-  hazPaleta();
-  /* el hueco del lienzo depende de lo que ocupe la paleta */
-  const t = $('#tabla').style, P = paleta.S; t.width = Math.min($('#mesa').clientWidth, innerHeight * .42 * PW / P.H) + 'px'; t.height = parseFloat(t.width) * P.H / PW + 'px';
-  const d = await Cuadro.datos.lee('lienzo');
-  if (d?.W) { hazLienzo(d.W, d.H, d.tela); await Promise.all([lienzo.recupera(), paleta.recupera()]); montones(); }
-  else { hazLienzo(...medidas('ajustado'), 'cruda'); muestra(); montones(); apunta(); }
-  pincel.moja(PIG.ultramar, 1.05); mira();
+  const c = recuerda('colores'), d = await Cuadro.datos.lee('lienzo');
+  if (PALETAS[c]) colores = c;
+  if (TABLAS[recuerda('tabla')]) tabla = recuerda('tabla');
+  if (d?.W) await Cuadro.datos.pon('vista-paleta', true);
+  await hazPaleta();
+  if (d?.W) { hazLienzo(d.W, d.H, d.tela); await lienzo.recupera(); }
+  else { hazLienzo(...medidas('ajustado'), 'cruda'); apunta(); }
+  pincel.moja(PIG[tubos().at(-2)], 1.05); mira();
   const ro = new ResizeObserver(encaja); ro.observe($('#sitio')); ro.observe($('#mesa'));
-  lado.addEventListener('change', () => { hazPaleta(); encaja(); alumbra(); });
-  if (!d?.W) di('Toca un montón para coger color. Mézclalo en la madera y pinta.', 9000);
+  /* si cambia la pantalla, la paleta se rehace a su medida */
+  let tm = 0;
+  addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { if (altoPaleta() !== paleta.S.H) hazPaleta(); }, 250); });
+  if (!d?.W) di('Toca un montón para coger color. Si te quedas encima, coges más.', 9000);
   (function bucle() { requestAnimationFrame(bucle); lienzo.S.pinta(); paleta.S.pinta(); })();
-  window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, pincel, guardaYa };
+  window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, get pincel() { return pincel; }, elige, guardaYa };
 })();
 }
