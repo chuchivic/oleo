@@ -19,26 +19,26 @@
     <button id="encajar" aria-label="Ver el cuadro entero" hidden></button>
     <p id="voz" aria-live="polite"></p>
   </section>
+  <div id="utiles" role="group" aria-label="Con qué pintas">
+    <button data-n="pincel" title="Lengua de gato" aria-label="Lengua de gato" aria-pressed="true"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M9 10h8v7c0 3-2 5-4 5s-4-2-4-5z"/></svg>Lengua</button>
+    <button data-n="plano" title="Pincel plano" aria-label="Pincel plano" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M8 10h10v11H8zM11.3 14v7M14.7 14v7"/></svg>Plano</button>
+    <button data-n="redondo" title="Pincel redondo" aria-label="Pincel redondo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v6M10.5 9h5c2 5 0 9-2.5 14-2.5-5-4.5-9-2.5-14z"/></svg>Redondo</button>
+    <button data-n="abanico" title="Pincel de abanico" aria-label="Pincel de abanico" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v8M13 11 3 18c6 5 14 5 20 0zM13 11l-4 9.5M13 11l4 9.5M13 11v10.5"/></svg>Abanico</button>
+    <button data-n="espatula" title="Espátula" aria-label="Espátula" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M23 4l-6 7M17 11 4 21c5 2 12 0 14-8z"/></svg>Espátula</button>
+    <button data-n="lisa" title="Cuña lisa" aria-label="Cuña lisa" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15H4z"/></svg>Cuña</button>
+    <button data-n="peine" title="Cuña de peine" aria-label="Cuña de peine" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-3v-4h-2v4h-3v-4h-2v4H9v-4H7v4H4z"/></svg>Peine</button>
+    <button data-n="mellada" title="Cuña mellada" aria-label="Cuña mellada" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-2l-1-5-2 5h-4l-2-3-1 3H7l-1-4-1 4H4z"/></svg>Mellada</button>
+    <button data-n="trapo" title="Trapo" aria-label="Trapo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8c4-4 7 1 10-2s6-1 8 1c-2 4 1 7-1 11-4 3-6-1-9 1s-6 2-8-1c2-3-1-6 0-10zM10 11c2 1 3 4 2 7M16 9c0 2-1 3-1 5"/></svg>Trapo</button>
+  </div>
   <section id="mesa" aria-label="Paleta y pincel">
     <div id="barra">
-      <button id="pincel" aria-label="Pincel" aria-expanded="false" aria-controls="utiles"><i></i></button>
+      <div id="pincel" role="img" aria-label="Pincel"><i></i></div>
       <input id="ancho" type="range" min="0" max="100" step="1" aria-label="Grosor del pincel">
       <button id="trapo">Enjuagar</button>
       <button id="deshacer" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
       <button id="mas" aria-expanded="false" aria-controls="cajon">Más</button>
     </div>
     <div id="tabla"><canvas id="paleta" role="img" aria-label="Paleta con los montones de pintura y sitio para mezclar"></canvas><div id="tubos" role="group" aria-label="Coger color"></div><div id="orilla"><button id="trementina" aria-pressed="false">Trementina</button><button id="limpiar">Limpiar</button></div></div>
-    <div id="utiles" role="group" aria-label="Útil">
-      <button data-n="pincel" aria-pressed="true"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M9 10h8v7c0 3-2 5-4 5s-4-2-4-5z"/></svg>Lengua de gato</button>
-      <button data-n="plano" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M8 10h10v11H8zM11.3 14v7M14.7 14v7"/></svg>Plano</button>
-      <button data-n="redondo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v6M10.5 9h5c2 5 0 9-2.5 14-2.5-5-4.5-9-2.5-14z"/></svg>Redondo</button>
-      <button data-n="abanico" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v8M13 11 3 18c6 5 14 5 20 0zM13 11l-4 9.5M13 11l4 9.5M13 11v10.5"/></svg>Abanico</button>
-      <button data-n="trapo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8c4-4 7 1 10-2s6-1 8 1c-2 4 1 7-1 11-4 3-6-1-9 1s-6 2-8-1c2-3-1-6 0-10zM10 11c2 1 3 4 2 7M16 9c0 2-1 3-1 5"/></svg>Trapo</button>
-      <button data-n="espatula" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M23 4l-6 7M17 11 4 21c5 2 12 0 14-8z"/></svg>Espátula</button>
-      <button data-n="lisa" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15H4z"/></svg>Cuña lisa</button>
-      <button data-n="peine" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-3v-4h-2v4h-3v-4h-2v4H9v-4H7v4H4z"/></svg>Cuña de peine</button>
-      <button data-n="mellada" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-2l-1-5-2 5h-4l-2-3-1 3H7l-1-4-1 4H4z"/></svg>Cuña mellada</button>
-    </div>
     <div id="cajon">
       <div class="dos">
         <button id="secar">Secar<small>Para pintar encima sin arrastrar</small></button>

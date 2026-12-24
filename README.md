@@ -2,8 +2,8 @@
 
 Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo mezclas y pintas. La pintura se acaba, arrastra la que pisa y deja relieve.
 
-- **Pasta:** un toque en el montón coge lo normal. Otro toque, o quedarse quieto encima, coge más. El aro del útil enseña lo que queda (blanco) y la pasta de más (amarillo).
-- **Útiles** (toca el círculo de color): cuatro pinceles (lengua de gato, plano, redondo y abanico), espátula y tres cuñas de silicona: lisa, de peine y mellada. Un golpe seco con la hoja levanta crestas; un toque con un pincel deja su huella. Sobre el lienzo se ve la huella del útil desde arriba, con el ancho y la dirección del trazo.
+- **Pasta:** un toque en el montón coge lo normal. Otro toque, o quedarse quieto encima, coge más. El círculo de la barra enseña el color que llevas y su aro, lo que queda (blanco) y la pasta de más (amarillo).
+- **Útiles** (en su barra, siempre a la vista; el punto es el color que lleva cada uno): cuatro pinceles (lengua de gato, plano, redondo y abanico), espátula y tres cuñas de silicona: lisa, de peine y mellada. Un golpe seco con la hoja levanta crestas; un toque con un pincel deja su huella. Sobre el lienzo se ve la huella del útil desde arriba, con el ancho y la dirección del trazo.
 - **Trapo:** frota el lienzo para sacar luces. Levanta la pintura fresca y también la aguada ya seca, hasta la tela o hasta lo último que se fijó con **Secar**. En la paleta limpia solo donde frotas. **Enjuagar** limpia el pincel.
 - **Trementina:** con ella puesta, los pinceles dejan un velo fino que se seca solo en unos segundos. Quítala y pinta encima con cuerpo, sin arrastrar: graso sobre magro. Al empezar un trazo sin trementina, lo que quede húmedo de la aguada se seca al momento. En la paleta se mezcla como siempre.
 - **Lápiz:** presión e inclinación. Al tumbarlo, el pincel apoya la panza y abre más. El giro se probó y se quitó: no iba fino.

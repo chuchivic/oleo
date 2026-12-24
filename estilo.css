@@ -14,7 +14,7 @@ small{display:block;font-size:14px;line-height:1.2;color:var(--s)}
 :focus-visible{outline:3px solid var(--a);outline-offset:2px}
 input[type=range]{width:100%;height:44px;accent-color:var(--a);cursor:pointer;touch-action:none}
 
-main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
 #sitio{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;padding-top:env(safe-area-inset-top)}
 #marco{position:relative;transform-origin:0 0;--z:1;box-shadow:0 14px 34px -10px #000a}
 /* huella del útil vista desde arriba: borde blanco con sombra, para que se vea sobre cualquier color */
@@ -28,7 +28,7 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 #mesa{position:relative;background:var(--mesa);padding-bottom:env(safe-area-inset-bottom)}
 #barra{display:grid;grid-template-columns:44px minmax(60px,1fr) auto auto auto;gap:8px;align-items:center;padding:5px 12px}
 #barra svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#barra button:not(#pincel){padding:6px 10px}
+#barra button{padding:6px 10px}
 /* el aro blanco es la pintura que queda; el amarillo, la pasta de más; dentro, el color que lleva */
 #pincel{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:radial-gradient(#211f1d 0 17px,#0000 17.5px),conic-gradient(var(--a) var(--m,0%),var(--t) 0 var(--q,0%),#ffffff24 0)}
 #pincel i{width:26px;height:26px;border-radius:50%;border:1.5px dashed #ffffff50}
@@ -48,11 +48,14 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 #tubos{position:absolute;inset:0;pointer-events:none}
 #tubos button{position:absolute;translate:-50% -50%;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:none}
 
-#utiles{position:absolute;left:0;bottom:100%;z-index:2;width:min(100%,480px);display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a}
-#utiles.si{display:grid}
-#utiles button{display:grid;justify-items:center;align-content:start;gap:4px;min-height:76px;padding:9px 2px 8px;font-size:15px;line-height:1.1}
+/* útiles: siempre a la vista. El punto es el color que lleva cada uno */
+#utiles{display:flex;gap:2px;padding:5px 6px;background:var(--mesa);overflow-x:auto;scrollbar-width:none}
+#utiles button{position:relative;flex:1 0 58px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:52px;padding:3px 0 4px;background:none;font-size:13px;line-height:1.1}
+#utiles button:hover{background:#ffffff17}
 #utiles button[aria-pressed=true]{background:var(--t);color:var(--mesa)}
-#utiles svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#utiles [data-n=espatula],#utiles [data-n=trapo]{margin-left:9px}
+#utiles svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#utiles button::after{content:"";position:absolute;top:4px;left:calc(50% + 11px);width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #0005;opacity:var(--v,0)}
 #cajon{position:absolute;right:0;bottom:100%;z-index:2;width:min(100%,420px);padding:14px 14px 10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a;display:none}
 #cajon.si{display:block}
 .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -88,10 +91,13 @@ dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
 
 /* apaisado: la paleta a un lado, con los mandos arriba (abajo, en claude.ai, los tapa su barra) */
 @media(min-aspect-ratio:1/1){
-  main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(330px,34vw,440px)}
+  main{grid-template:minmax(0,1fr)/calc(66px + env(safe-area-inset-left)) minmax(0,1fr) clamp(330px,34vw,440px)}
+  #utiles{grid-area:1/1;flex-direction:column;justify-content:safe center;overflow:hidden auto;padding:5px 4px 5px calc(4px + env(safe-area-inset-left))}
+  #utiles button{flex:0 1 62px;min-height:46px}
+  #utiles [data-n=espatula],#utiles [data-n=trapo]{margin:7px 0 0}
   #mesa{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right)}
   #tabla{margin:0 auto}
-  #utiles,#cajon{top:calc(54px + env(safe-area-inset-top));bottom:auto;width:100%;border-radius:0 0 16px 16px;box-shadow:0 20px 30px -8px #000a}
+  #cajon{top:calc(54px + env(safe-area-inset-top));bottom:auto;width:100%;border-radius:0 0 16px 16px;box-shadow:0 20px 30px -8px #000a}
   #cajon{max-height:calc(100dvh - 54px);overflow-y:auto}
 }
 /* si cabe, el cajón está siempre abierto */
