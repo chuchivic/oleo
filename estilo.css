@@ -1,3 +1,5 @@
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(letra/alegreya-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(letra/alegreya-sans-700.woff2) format("woff2")}
 :root{color-scheme:dark;--pared:#34322f;--mesa:#211f1d;--t:#f3ede2;--s:#b9b1a4;--a:#e3b93c}
 *{box-sizing:border-box;min-width:0;margin:0}
 [hidden]{display:none!important}
