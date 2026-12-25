@@ -42,6 +42,13 @@ return class Cuadro {
   static datos = datos;
   static olvida(nombre) { return orden('losas', 'readwrite', s => { s.delete(rango(nombre)); }); }
 
+  /* las losas guardadas de un cuadro, [[i, losa]], o null si no se pueden leer */
+  static async losas(nombre) {
+    const [ll, vv] = await Promise.all([orden('losas', 'readonly', s => s.getAllKeys(rango(nombre))), orden('losas', 'readonly', s => s.getAll(rango(nombre)))]);
+    return ll && vv && ll.length === vv.length ? ll.map(([, i], j) => [i, vv[j]]) : null;
+  }
+  static mete(nombre, losas) { return orden('losas', 'readwrite', s => { for (const [i, o] of losas) s.put(o, [nombre, i]); }); }
+
   constructor(cv, nombre, W, H, o) {
     this.nombre = nombre;
     this.S = new Superficie(cv, W, H, o);
@@ -207,11 +214,9 @@ return class Cuadro {
     return antes === false ? this.guarda() : true;
   }
   async recupera() {
-    const db = await base;
-    if (!db) return;
-    const [ll, vv] = await Promise.all([orden('losas', 'readonly', s => s.getAllKeys(rango(this.nombre))), orden('losas', 'readonly', s => s.getAll(rango(this.nombre)))]);
-    if (!ll.length || ll.length !== vv.length) return false;
-    ll.forEach(([, i], j) => { if (i < this.cols * this.filas) this.abre(i, vv[j]); });
+    const l = await Cuadro.losas(this.nombre);
+    if (!l?.length) return false;
+    for (const [i, o] of l) if (i < this.cols * this.filas) this.abre(i, o);
     this.sucias.clear();
     return true;
   }

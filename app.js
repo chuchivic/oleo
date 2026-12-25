@@ -376,6 +376,21 @@ async function cambia(f) {
   } finally { ocupado = false; }
 }
 
+/* da un archivo al pintor. Devuelve si ha salido */
+const hoy = () => { const d = new Date; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`; };
+async function entrega(b, nombre, bien, di) {
+  if (window.claude?.use) {                     // dentro de claude.ai la descarga la hace la página que lo contiene
+    try {
+      const bajar = await Promise.race([window.claude.use('downloads'), new Promise(f => setTimeout(f, 8000, null))]);
+      if (!bajar) throw 0;
+      await bajar.save({ filename: nombre, data: b }); di(bien); return true;
+    } catch (e) { di(e?.code === 'declined' ? 'No se ha guardado.' : e?.code === 'too_large' ? 'Pesa demasiado para guardarlo aquí. Ábrelo en el navegador.' : 'Aquí no se ha podido guardar. Prueba en el navegador.'); return false; }
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: nombre });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); di(bien);
+  return true;
+}
+
 /* la galería */
 const cuando = t => new Date(t).toLocaleString('es', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 async function expone() {
@@ -384,7 +399,51 @@ async function expone() {
     const c = cuando(f.tocado), si = f.id === ficha.id;
     return `<li${si ? ' class="si"' : ''}><button data-id="${f.id}" aria-label="${si ? 'Seguir con este cuadro' : 'Abrir el cuadro'} del ${c}"><i>${f.mini ? `<img src="${f.mini}" alt="" width="${f.W}" height="${f.H}">` : ''}</i>${si ? 'Abierto ahora' : c}</button><button class="quita" data-quita="${f.id}" aria-label="Borrar el cuadro del ${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5"/></svg></button></li>`;
   }).join('');
+  const c = +recuerda('copia') || 0, n = l.filter(f => f.tocado > c).length;
+  $('#copiar').disabled = !l.length;
+  informa(!l.length ? '' : !c ? 'Todavía no has hecho ninguna copia.' : `Última copia: ${cuando(c)}. ${n ? `Desde entonces has pintado en ${n === 1 ? 'un cuadro' : n + ' cuadros'}.` : 'Está al día.'}`);
 }
+const informa = t => { $('#estado').textContent = t; };
+
+/* copia de seguridad: todos los cuadros en un archivo */
+$('#copiar').onclick = async () => {
+  if (ocupado) return;
+  ocupado = true; $('#galeria').inert = true;
+  try {
+    const t = Date.now(), l = (await todos()).filter(f => f.id !== ficha.id || !enBlanco());
+    const b = await Copia.hace(l, Cuadro.losas, n => informa(`Preparando la copia: cuadro ${n} de ${l.length}…`));
+    informa('Copia lista.');
+    if (await entrega(b, `oleo-copia-${hoy()}.zip`, `Copia hecha: ${l.length === 1 ? 'un cuadro' : l.length + ' cuadros'}, ${(b.size / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB. Guárdala fuera de este aparato.`, informa)) recuerda('copia', t);
+  } catch { informa('No se ha podido hacer la copia. Tus cuadros siguen aquí.'); }
+  finally { ocupado = false; $('#galeria').inert = false; }
+};
+/* al recuperar no se pisa nada: si el cuadro de aquí ha cambiado, el de la copia entra como otro */
+$('#traer').onclick = () => { if (!ocupado) $('#archivo').click(); };
+$('#archivo').onchange = async e => {
+  const a = e.target.files[0]; e.target.value = '';
+  if (!a || ocupado) return;
+  ocupado = true; $('#galeria').inert = true;
+  let nuevos = 0, estaban = 0, mal = 0, lleno = false, fallo = false;
+  try {
+    const hay = new Map((await todos()).map(f => [f.id, f.tocado]));
+    informa('Leyendo la copia…');
+    for await (const q of Copia.lee(a)) {
+      if (!q) { mal++; continue; }
+      const f = q.ficha, base = f.id;
+      if (!TELAS[f.tela]) f.tela = 'cruda';
+      if (hay.has(f.id) && hay.get(f.id) !== f.tocado) f.id = `${base}-${f.tocado.toString(36)}`;
+      if (hay.get(f.id) === f.tocado) { estaban++; continue; }
+      if (hay.has(f.id)) f.id = `${base}-${Date.now().toString(36)}`;
+      if (await Cuadro.mete(f.id, q.losas) === false || await Cuadro.datos.pon(LLAVE + f.id, f) === false) { await tira(f.id); lleno = true; break; }
+      hay.set(f.id, f.tocado); nuevos++;
+      informa(`Recuperando: ${nuevos}…`);
+    }
+  } catch { fallo = true; }
+  await expone();
+  const n = (v, uno, varios) => v ? [v === 1 ? uno : `${v} ${varios}`] : [];
+  informa(fallo && !nuevos && !estaban ? 'Ese archivo no es una copia de Óleo, o está dañado.' : [...n(nuevos, 'Un cuadro recuperado', 'cuadros recuperados'), ...n(estaban, 'Uno ya estaba', 'ya estaban'), ...n(mal, 'Uno está dañado y no se ha podido abrir', 'están dañados y no se han podido abrir'), ...lleno ? ['No queda sitio para más'] : [], ...fallo ? ['El archivo está incompleto'] : []].join('. ') + '.');
+  ocupado = false; $('#galeria').inert = false;
+};
 $('#cuadros').onclick = async () => {
   if (ocupado || lienzo.abierto) return;
   cierraCajon();
@@ -445,18 +504,12 @@ $('#luz').oninput = e => { luz = +e.target.value; recuerda('luz', luz); alumbra(
 /* la imagen sale al doble de tamaño, con su relieve y su luz */
 $('#guardar').onclick = async () => {
   cierraCajon();
-  const S = lienzo.S, cv = S.cv, d = new Date, nombre = `oleo-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}.png`;
+  const S = lienzo.S, cv = S.cv, nombre = `oleo-${hoy()}.png`;
   if (S.gl) { cv.width = S.W * 2; cv.height = S.H * 2; S.rever = true; }
   S.pinta();
   const b = await new Promise(f => { cv.toBlob(f, 'image/png'); S.mide(); S.pinta(); });
   if (!b) { di('No se ha podido crear la imagen.'); return; }
-  if (window.claude?.use) {                     // dentro de claude.ai la descarga la hace la página que lo contiene
-    try { const bajar = await Promise.race([window.claude.use('downloads'), new Promise(f => setTimeout(f, 8000, null))]); if (!bajar) throw 0; await bajar.save({ filename: nombre, data: b }); di('Imagen guardada.'); }
-    catch { di('Aquí no se ha podido guardar la imagen.'); }
-    return;
-  }
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: nombre });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  await entrega(b, nombre, 'Imagen guardada.', di);
 };
 
 /* paletas: colores y tabla */
@@ -532,6 +585,6 @@ addEventListener('keydown', e => {
   addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { if (altoPaleta() !== paleta.S.H) hazPaleta(); }, 250); });
   if (!f) di('Toca un montón para coger color. Si te quedas encima, coges más.', 9000);
   (function bucle() { requestAnimationFrame(bucle); lienzo.S.pinta(); paleta.S.pinta(); })();
-  window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, get pincel() { return pincel; }, get ficha() { return ficha; }, get ocupado() { return ocupado; }, elige, guardaYa };
+  window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, get pincel() { return pincel; }, get ficha() { return ficha; }, get blanco() { return enBlanco(); }, get ocupado() { return ocupado; }, elige, guardaYa };
 })();
 }

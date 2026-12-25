@@ -103,6 +103,11 @@ dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
 #sala .quita{position:absolute;right:0;top:0;width:44px;height:44px;padding:9px;border-radius:0 10px;background:#211f1dcc}
 #sala .quita svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
+.copia{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #ffffff1f}
+.copia p{flex:1 0 100%;margin:0}
+#estado{color:var(--t);min-height:1.4em}
+.copia button:disabled{opacity:.4}
+
 /* apaisado: la paleta a un lado, con los mandos arriba (abajo, en claude.ai, los tapa su barra) */
 @media(min-aspect-ratio:1/1){
   main{grid-template:minmax(0,1fr)/calc(66px + env(safe-area-inset-left)) minmax(0,1fr) clamp(330px,34vw,440px)}

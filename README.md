@@ -13,6 +13,7 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (cristal sobre gris, o madera). Cada una guarda sus mezclas. **Limpiar** quita las mezclas y deja los montones; el mismo botón las recupera hasta que vuelves a tocar la paleta.
 - **Secar** deja lo pintado como fondo. **Raspar** quita la pintura y deja la mancha. **Guardar imagen** descarga un PNG al doble de tamaño. El cuadro se guarda solo, según pintas.
 - **Mis cuadros:** la galería. Cada lienzo nuevo se añade; los que se quedan en blanco no se guardan. Todo vive en el navegador de ese aparato (IndexedDB), no en la nube.
+- **Copia de seguridad:** en la galería, un `.zip` con todos los cuadros, que se pueden seguir pintando al recuperarlo, y una foto de cada uno. Al recuperar no se pisa nada: si el cuadro de aquí ha cambiado, el de la copia entra como otro. Las mezclas de la paleta no van en la copia.
 - **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `P` pinceles, `E` espátula, `C` cuñas, `T` trapo, `X` enjuagar, `M` trementina, `Ctrl+Z` deshacer.
 
 ## Archivos
@@ -20,6 +21,7 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - `pintura.js`: el motor. Viene de «¿De qué color es lo blanco?», de [Cacharros](https://github.com/chuchivic/cacharros), con pasta e inclinación añadidas.
 - `hoja.js`: la espátula, las cuñas y el trapo. Un filo que barre la pintura, la lleva consigo y la suelta donde falta.
 - `cuadro.js`: divide la superficie en losas de 64 × 64 para deshacer y guardar sólo lo que cambia.
+- `copia.js`: hace y lee el `.zip` de la copia. Lo que viene de un archivo se comprueba antes de guardarlo.
 - `app.js`: paletas, lienzo, zoom, la mano y los mandos. Para añadir una paleta, otra entrada en `PALETAS`.
 
 ## Abrirla

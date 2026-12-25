@@ -73,7 +73,12 @@
 <dialog id="galeria" aria-labelledby="galeria-t">
   <div class="alto"><h2 id="galeria-t">Mis cuadros</h2><form method="dialog"><button>Cerrar</button></form></div>
   <ul id="sala"></ul>
-  <p>Se guardan solo en este aparato y en este navegador. Para tener una copia, abre el cuadro y usa «Guardar imagen».</p>
+  <div class="copia">
+    <p>Tus cuadros solo están en este navegador. Haz una copia de vez en cuando y guárdala en otro sitio.</p>
+    <p id="estado" role="status"></p>
+    <button id="copiar">Hacer copia de todo</button><button id="traer">Recuperar una copia</button>
+    <input id="archivo" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+  </div>
 </dialog>
 <dialog id="duda" aria-labelledby="duda-t">
   <form method="dialog"><h2 id="duda-t"></h2><p></p><div class="pie"><button value="no">Cancelar</button><button value="si"></button></div></form>
@@ -81,6 +86,7 @@
 <script src="pintura.js"></script>
 <script src="hoja.js"></script>
 <script src="cuadro.js"></script>
+<script src="copia.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
