@@ -28,7 +28,7 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 #voz.si{opacity:1}
 
 #mesa{position:relative;background:var(--mesa);padding-bottom:env(safe-area-inset-bottom)}
-#barra{display:grid;grid-template-columns:44px minmax(60px,1fr) auto auto auto;gap:8px;align-items:center;padding:5px 12px}
+#barra{display:grid;grid-template-columns:44px minmax(60px,1fr) auto auto auto;gap:4px 8px;align-items:center;padding:5px 12px}
 #barra svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #barra button{padding:6px 10px}
 /* el aro blanco es la pintura que queda; el amarillo, la pasta de más; dentro, el color que lleva */
@@ -40,6 +40,16 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 #pincel[data-n=trapo] i{border:0;border-radius:9px 5px 10px 6px;rotate:12deg;background:var(--t)}
 #pincel[data-n=redondo] i{width:16px;height:16px}
 #pincel[data-n=abanico] i{width:28px;height:14px;border-radius:3px 3px 28px 28px}
+/* el manojo: cinco pinceles cabeza arriba. En fila propia, encima de los montones */
+#manojo{grid-column:1/-1;display:flex;gap:4px}
+#barra #manojo button{flex:1;display:grid;place-items:center;min-height:46px;padding:0;background:none;overflow:hidden}
+#barra #manojo button:not([aria-pressed=true]):hover{background:#ffffff17}
+#barra #manojo .ultimo{box-shadow:inset 0 0 0 1.5px #ffffff3d}
+#barra #manojo [aria-pressed=true]{background:var(--t);color:var(--mesa);box-shadow:none}
+#barra #manojo svg{width:44px;height:46px;stroke-width:1.6}
+#manojo .cabeza{fill:var(--c);vector-effect:non-scaling-stroke}
+#manojo .virola{fill:#a8a39a;stroke:none}
+#manojo .mango{fill:#a8703a;stroke:none}
 #tabla{position:relative;margin:auto}
 #orilla{position:absolute;right:8px;bottom:8px;display:flex;gap:8px;pointer-events:none}
 #orilla button{background:#211f1dd9;pointer-events:auto}
@@ -120,6 +130,11 @@ dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
   #tabla{margin:0 auto}
   #cajon{top:calc(54px + env(safe-area-inset-top));bottom:auto;width:100%;border-radius:0 0 16px 16px;box-shadow:0 20px 30px -8px #000a}
   #cajon{max-height:calc(100dvh - 54px);overflow-y:auto}
+}
+/* de pie y con sitio, el manojo cabe en la barra y no le quita nada al lienzo */
+@media(max-aspect-ratio:999/1000) and (min-width:700px){
+  #barra{grid-template-columns:44px minmax(60px,1fr) 290px auto auto auto}
+  #manojo{grid-area:1/3}
 }
 /* si cabe, el cajón está siempre abierto */
 @media(min-aspect-ratio:1/1) and (min-height:760px){
