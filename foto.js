@@ -84,8 +84,10 @@ const abre = si => { abierta = si; coloca(); cambio(abierta, parte); };
     abierta = p > MINIMA / 2; if (abierta) parte = lim(p, MINIMA, MAXIMA);
     coloca();
   });
-  for (const t of ['pointerup', 'pointercancel']) asa.addEventListener(t, e => { if (e.pointerId === de?.[0]) { de = null; if (movida) cambio(abierta, parte); } });
-  asa.onclick = () => { if (movida) movida = false; else if (libre()) abre(!abierta); };
+  const fin = e => { if (e.pointerId !== de?.[0]) return; de = null; if (movida) cambio(abierta, parte); else if (e.type === 'pointerup') abre(!abierta); };
+  asa.addEventListener('pointerup', fin); asa.addEventListener('pointercancel', fin);
+  /* el toque se atiende al levantar el dedo: después de arrastrar, el navegador puede no dar el clic. Este es el del teclado */
+  asa.onclick = e => { if (!e.detail && libre()) abre(!abierta); };
 }
 new ResizeObserver(() => coloca()).observe(taller);
 new ResizeObserver(mueve).observe(caja);
