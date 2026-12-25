@@ -16,6 +16,17 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - **Copia de seguridad:** en la galería, un `.zip` con todos los cuadros, que se pueden seguir pintando al recuperarlo, y una foto de cada uno. Al recuperar no se pisa nada: si el cuadro de aquí ha cambiado, el de la copia entra como otro. Las mezclas de la paleta no van en la copia.
 - **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `P` pinceles, `E` espátula, `C` cuñas, `T` trapo, `X` enjuagar, `M` trementina, `Ctrl+Z` deshacer.
 
+## Instalarla en el tablet
+
+Hace falta abrirla una vez con internet desde una dirección `https`. Después funciona sin conexión.
+
+- **Android (Chrome):** menú `⋮` y «Instalar aplicación» o «Añadir a pantalla de inicio».
+- **iPad (Safari):** Compartir y «Añadir a pantalla de inicio». Ábrela una vez desde el icono con internet. La app instalada no ve los cuadros que hayas pintado en Safari: pásalos con una copia de seguridad.
+
+Los cuadros van unidos a la dirección. Si la app cambia de dirección, haz antes una copia y recupérala en la nueva.
+
+Si hay una versión nueva, se descarga al abrir la app con internet y se ve la siguiente vez que se abre.
+
 ## Archivos
 
 - `pintura.js`: el motor. Viene de «¿De qué color es lo blanco?», de [Cacharros](https://github.com/chuchivic/cacharros), con pasta e inclinación añadidas.
@@ -23,7 +34,9 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - `cuadro.js`: divide la superficie en losas de 64 × 64 para deshacer y guardar sólo lo que cambia.
 - `copia.js`: hace y lee el `.zip` de la copia. Lo que viene de un archivo se comprueba antes de guardarlo.
 - `app.js`: paletas, lienzo, zoom, la mano y los mandos. Para añadir una paleta, otra entrada en `PALETAS`.
+- `sw.js` y `app.webmanifest`: para instalarla y abrirla sin internet. Si añades un archivo a la app, apúntalo en `ARCHIVOS`, en `sw.js`.
+- `letra/` e `icono/`: la letra (Alegreya Sans, licencia OFL) y los iconos.
 
 ## Abrirla
 
-No se compila. `python3 -m http.server` en esta carpeta y abre `http://localhost:8000`.
+No se compila. `python3 -m http.server` en esta carpeta y abre `http://localhost:8000`. En `localhost` no se guarda nada para usar sin internet, así los cambios se ven al recargar; para probar eso, abre `http://127.0.0.1:8000`.

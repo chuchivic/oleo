@@ -565,6 +565,18 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape') cierraCajon();
 });
 
+/* ---------- instalada y sin internet ---------- */
+/* sw.js guarda la aplicación en el aparato. En localhost no, para ver los cambios al recargar; en 127.0.0.1 sí, para probarlo */
+if ('serviceWorker' in navigator && location.hostname !== 'localhost') addEventListener('load', async () => {
+  try {
+    const ya = navigator.serviceWorker.controller;
+    await navigator.serviceWorker.register('sw.js');
+    ya?.postMessage('renueva');
+  } catch {}                                    // dentro de claude.ai no se puede, y no pasa nada
+});
+/* ya instalada, el navegador suele aceptar no borrar los cuadros aunque falte sitio */
+if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {});
+
 /* ---------- en marcha ---------- */
 (async () => {
   luz = +(recuerda('luz') ?? 218); $('#luz').value = luz;
