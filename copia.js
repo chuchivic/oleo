@@ -84,7 +84,7 @@ async function hace(fichas, losas, cuenta) {
     if (!l) throw Error('no se ha podido leer');
     await z.mete(c + 'cuadro.json', new Blob([JSON.stringify({ oleo: VERSION, ...f })]));
     await z.mete(c + 'pintura.bin', junta(l));
-    if (mini) await z.mete(c + 'foto.jpg', await (await fetch(mini)).blob());
+    if (mini) await z.mete(c + 'foto.jpg', new Blob([Uint8Array.from(atob(mini.split(',')[1]), q => q.charCodeAt(0))]));
   }
   const b = z.cierra();
   let n = 0;
