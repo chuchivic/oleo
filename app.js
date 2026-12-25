@@ -515,7 +515,6 @@ addEventListener('keydown', e => {
 /* ---------- en marcha ---------- */
 (async () => {
   luz = +(recuerda('luz') ?? 218); $('#luz').value = luz;
-  $('#volver').hidden = !/github\.io$|^localhost$|^127\./.test(location.hostname);
   const c = recuerda('color'), viejo = await Cuadro.datos.lee('lienzo');
   /* antes solo había un cuadro: pasa a ser el primero de la galería */
   if (viejo?.W && await Cuadro.datos.pon(LLAVE + 'lienzo', { id: 'lienzo', ...viejo, creado: Date.now(), tocado: Date.now() }) !== false) { await Cuadro.datos.pon('actual', 'lienzo'); await Cuadro.datos.borra('lienzo'); }

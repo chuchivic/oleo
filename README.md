@@ -1,5 +1,7 @@
 # Óleo
 
+El kit de pintura de un pintor al óleo cuando no tiene los bártulos a mano.
+
 Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo mezclas y pintas. La pintura se acaba, arrastra la que pisa y deja relieve.
 
 - **Pasta:** un toque en el montón coge lo normal. Otro toque, o quedarse quieto encima, coge más. El círculo de la barra enseña el color que llevas y su aro, lo que queda (blanco) y la pasta de más (amarillo).
@@ -15,9 +17,11 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 
 ## Archivos
 
-- `pintura.js`: el motor. Viene de «¿De qué color es lo blanco?», con pasta e inclinación añadidas.
+- `pintura.js`: el motor. Viene de «¿De qué color es lo blanco?», de [Cacharros](https://github.com/chuchivic/cacharros), con pasta e inclinación añadidas.
 - `hoja.js`: la espátula, las cuñas y el trapo. Un filo que barre la pintura, la lleva consigo y la suelta donde falta.
 - `cuadro.js`: divide la superficie en losas de 64 × 64 para deshacer y guardar sólo lo que cambia.
 - `app.js`: paletas, lienzo, zoom, la mano y los mandos. Para añadir una paleta, otra entrada en `PALETAS`.
 
-No se compila. Todavía no está en la portada.
+## Abrirla
+
+No se compila. `python3 -m http.server` en esta carpeta y abre `http://localhost:8000`.
