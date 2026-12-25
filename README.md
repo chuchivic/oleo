@@ -23,7 +23,7 @@ Hace falta abrirla una vez con internet desde una dirección `https`. Después f
 - **Android (Chrome):** menú `⋮` y «Instalar aplicación» o «Añadir a pantalla de inicio».
 - **iPad (Safari):** Compartir y «Añadir a pantalla de inicio». Ábrela una vez desde el icono con internet. La app instalada no ve los cuadros que hayas pintado en Safari: pásalos con una copia de seguridad.
 
-Los cuadros van unidos a la dirección. Si la app cambia de dirección, haz antes una copia y recupérala en la nueva.
+Los cuadros van unidos a la dirección. Los pintados en claude.ai no aparecen solos en la app instalada: haz allí una copia de seguridad y recupérala en la nueva. Lo mismo si la app cambia de dirección.
 
 Si hay una versión nueva, se descarga al abrir la app con internet y se ve la siguiente vez que se abre.
 
