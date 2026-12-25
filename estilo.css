@@ -17,17 +17,34 @@ small{display:block;font-size:14px;line-height:1.2;color:var(--s)}
 input[type=range]{width:100%;height:44px;accent-color:var(--a);cursor:pointer;touch-action:none}
 
 main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
-#sitio{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;padding-top:env(safe-area-inset-top)}
+#taller{display:flex;overflow:hidden;padding-top:env(safe-area-inset-top)}
+#sitio{position:relative;flex:1;display:grid;place-items:center;overflow:hidden;touch-action:none}
+/* la foto de referencia, a la izquierda del lienzo o encima */
+#taller.encima{flex-direction:column}
+#foto{position:relative;flex:0 0 40%;overflow:hidden;touch-action:none;-webkit-touch-callout:none}
+#foto img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none}
+#asa{position:relative;z-index:1;flex:0 0 16px;display:grid;place-items:center;min-height:0;padding:0;border-radius:0;background:none;touch-action:none}
+#asa::before{content:"";position:absolute;inset:0 -6px 0 -22px}
+#asa::after{content:"";width:5px;height:56px;border-radius:3px;background:var(--s)}
+#asa svg{display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.encima #asa::before{inset:-22px 0 -6px}
+.encima #asa::after{width:56px;height:5px}
+/* escondida, queda una lengüeta en el borde */
+.cerrada #asa{flex-basis:28px;align-self:center;height:76px;border-radius:0 10px 10px 0;background:#211f1de6}
+.cerrada #asa::before{inset:-8px -6px -8px 0}
+.cerrada #asa::after{display:none}
+.cerrada #asa svg{display:block}
+.gris #lienzo,.gris #foto img{filter:url(#grises)}
 #marco{position:relative;transform-origin:0 0;--z:1;box-shadow:0 14px 34px -10px #000a}
 /* huella del útil vista desde arriba: borde blanco con sombra, para que se vea sobre cualquier color */
 #punta{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:0;transform-origin:0 0;will-change:transform}
 #punta path{fill:none;stroke:#0007;stroke-width:calc(4px/var(--z));stroke-linejoin:round}
 #punta path+path{stroke:#fff;stroke-width:calc(1.5px/var(--z))}
-#encajar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:#211f1de6;font-weight:700}
+#encajar{position:absolute;top:12px;right:12px;background:#211f1de6;font-weight:700}
 #voz{position:absolute;bottom:12px;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 32px);padding:7px 14px 8px;border-radius:10px;background:#211f1de6;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .3s}
 #voz.si{opacity:1}
 /* arriba, porque abajo, en claude.ai, lo tapa su barra */
-#aviso{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;translate:-50%;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:#211f1df2;box-shadow:0 10px 26px -8px #000a}
+#aviso{position:absolute;top:12px;left:50%;translate:-50%;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:#211f1df2;box-shadow:0 10px 26px -8px #000a}
 #aviso p{padding-right:6px;text-wrap:balance}
 
 #mesa{position:relative;background:var(--mesa);padding-bottom:env(safe-area-inset-bottom)}
@@ -68,12 +85,13 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 #utiles button{position:relative;flex:1 0 58px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:52px;padding:3px 0 4px;background:none;font-size:13px;line-height:1.1}
 #utiles button:hover{background:#ffffff17}
 #utiles button[aria-pressed=true]{background:var(--t);color:var(--mesa)}
-#utiles [data-n=espatula],#utiles [data-n=trapo]{margin-left:9px}
+#utiles [data-n=espatula],#utiles [data-n=trapo],#gris{margin-left:9px}
 #utiles svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-#utiles button::after{content:"";position:absolute;top:4px;left:calc(50% + 11px);width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #0005;opacity:var(--v,0)}
+#utiles [data-n]::after{content:"";position:absolute;top:4px;left:calc(50% + 11px);width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #0005;opacity:var(--v,0)}
 #cajon{position:absolute;right:0;bottom:100%;z-index:2;width:min(100%,420px);padding:14px 14px 10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a;display:none}
 #cajon.si{display:block}
 .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#referencia{grid-column:1/-1}
 .dos button{text-align:left;padding:8px 12px 9px;line-height:1.2}
 #cajon label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:8px}
 .pie{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
@@ -128,12 +146,15 @@ dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
   main{grid-template:minmax(0,1fr)/calc(66px + env(safe-area-inset-left)) minmax(0,1fr) clamp(330px,34vw,440px)}
   #utiles{grid-area:1/1;flex-direction:column;justify-content:safe center;overflow:hidden auto;padding:5px 4px 5px calc(4px + env(safe-area-inset-left))}
   #utiles button{flex:0 1 62px;min-height:46px}
-  #utiles [data-n=espatula],#utiles [data-n=trapo]{margin:7px 0 0}
+  #utiles [data-n=espatula],#utiles [data-n=trapo],#gris{margin:7px 0 0}
   #mesa{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right)}
   #tabla{margin:0 auto}
   #cajon{top:calc(54px + env(safe-area-inset-top));bottom:auto;width:100%;border-radius:0 0 16px 16px;box-shadow:0 20px 30px -8px #000a}
   #cajon{max-height:calc(100dvh - 54px);overflow-y:auto}
 }
+@media(min-aspect-ratio:1/1) and (min-width:901px){.cerrada #asa{margin-right:-14px}}   /* ocupa el margen del lienzo */
+/* tumbado y bajo, para que quepan todos los útiles */
+@media(min-aspect-ratio:1/1) and (max-height:580px){#utiles svg{width:25px;height:25px}}
 /* de pie y con sitio, el manojo cabe en la barra y no le quita nada al lienzo */
 @media(max-aspect-ratio:999/1000) and (min-width:700px){
   #barra{grid-template-columns:44px minmax(60px,1fr) 290px auto auto auto}

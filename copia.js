@@ -1,5 +1,6 @@
 /* Copia: los cuadros enteros en un .zip corriente, para guardarlos fuera del navegador y traerlos de vuelta.
-   Por cada cuadro: N/cuadro.json (la ficha), N/pintura.bin (sus losas) y N/foto.jpg, para verlo sin la app. */
+   Por cada cuadro: N/cuadro.json (la ficha), N/pintura.bin (sus losas), N/foto.jpg, para verlo sin la app,
+   y N/referencia.jpg si tiene foto de referencia. */
 window.Copia = (() => {
 const CLASES = { sec: Uint8Array, hs: Float32Array, bajo: Uint8Array, c: Uint8Array, h: Uint16Array };
 const LARGO = { sec: 32768, hs: 4096, bajo: 32768, c: 36864, h: 4096 };   // 64 × 64 puntos por lo que lleva cada uno
@@ -74,10 +75,10 @@ async function lista(f) {
   return r;
 }
 
-/* fichas: las de los cuadros; losas(id) las trae; cuenta(n) avisa de por dónde va.
+/* fichas: las de los cuadros; losas(id) las trae; referencia(id), su foto de referencia o null; cuenta(n) avisa de por dónde va.
    Antes de darla por buena, la vuelve a leer: una copia que no se abre es peor que ninguna */
-async function hace(fichas, losas, cuenta) {
-  const z = new Zip;
+async function hace(fichas, losas, referencia, cuenta) {
+  const z = new Zip, con = new Set;
   for (const [n, { mini, ...f }] of fichas.entries()) {
     cuenta(n + 1);
     const l = await losas(f.id), c = `${n + 1}/`;
@@ -85,10 +86,12 @@ async function hace(fichas, losas, cuenta) {
     await z.mete(c + 'cuadro.json', new Blob([JSON.stringify({ oleo: VERSION, ...f })]));
     await z.mete(c + 'pintura.bin', junta(l));
     if (mini) await z.mete(c + 'foto.jpg', new Blob([Uint8Array.from(atob(mini.split(',')[1]), q => q.charCodeAt(0))]));
+    const r = await referencia(f.id);
+    if (r) { con.add(f.id); await z.mete(c + 'referencia.jpg', new Blob([r])); }
   }
   const b = z.cierra();
   let n = 0;
-  for await (const q of lee(b)) if (!q || q.ficha.id !== fichas[n++].id) throw Error('la copia no se lee bien');
+  for await (const q of lee(b)) if (!q || q.ficha.id !== fichas[n++].id || con.has(q.ficha.id) !== !!q.referencia) throw Error('la copia no se lee bien');
   if (n !== fichas.length) throw Error('la copia no está entera');
   return b;
 }
@@ -108,6 +111,7 @@ async function* lee(archivo) {
         ficha.mini = await new Promise(s => { const r = new FileReader; r.onload = () => s(r.result); r.readAsDataURL(b); });
       }
       q = { ficha, losas };
+      try { q.referencia = await z[c + 'referencia.jpg']?.(); } catch {}   // sin la foto, el cuadro se recupera igual
     } catch {}
     yield q;
   }
