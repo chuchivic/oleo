@@ -26,6 +26,9 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 #encajar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:#211f1de6;font-weight:700}
 #voz{position:absolute;bottom:12px;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 32px);padding:7px 14px 8px;border-radius:10px;background:#211f1de6;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .3s}
 #voz.si{opacity:1}
+/* arriba, porque abajo, en claude.ai, lo tapa su barra */
+#aviso{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;translate:-50%;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:#211f1df2;box-shadow:0 10px 26px -8px #000a}
+#aviso p{padding-right:6px;text-wrap:balance}
 
 #mesa{position:relative;background:var(--mesa);padding-bottom:env(safe-area-inset-bottom)}
 #barra{display:grid;grid-template-columns:44px minmax(60px,1fr) auto auto auto;gap:4px 8px;align-items:center;padding:5px 12px}

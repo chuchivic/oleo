@@ -14,7 +14,7 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (cristal sobre gris, o madera). Cada una guarda sus mezclas. **Limpiar** quita las mezclas y deja los montones; el mismo botón las recupera hasta que vuelves a tocar la paleta.
 - **Secar** deja lo pintado como fondo. **Raspar** quita la pintura y deja la mancha. **Guardar imagen** descarga un PNG al doble de tamaño. El cuadro se guarda solo, según pintas.
 - **Mis cuadros:** la galería. Cada lienzo nuevo se añade; los que se quedan en blanco no se guardan. Todo vive en el navegador de ese aparato (IndexedDB), no en la nube.
-- **Copia de seguridad:** en la galería, un `.zip` con todos los cuadros, que se pueden seguir pintando al recuperarlo, y una foto de cada uno. Al recuperar no se pisa nada: si el cuadro de aquí ha cambiado, el de la copia entra como otro. Las mezclas de la paleta no van en la copia.
+- **Copia de seguridad:** en la galería, un `.zip` con todos los cuadros, que se pueden seguir pintando al recuperarlo, y una foto de cada uno. Al recuperar no se pisa nada: si el cuadro de aquí ha cambiado, el de la copia entra como otro. Las mezclas de la paleta no van en la copia. Si pasa una semana con algo sin copiar, un aviso lo recuerda al abrir la app.
 - **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `B` siguiente pincel del manojo, `P` su forma, `E` espátula, `C` cuñas, `T` trapo, `X` enjuagar, `M` trementina, `Ctrl+Z` deshacer.
 
 ## Instalarla en el tablet

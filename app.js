@@ -451,6 +451,24 @@ async function expone() {
 }
 const informa = t => { $('#estado').textContent = t; };
 
+/* si pasa una semana con algo pintado y sin copiar, lo recuerda al abrir. «Luego» lo calla dos días; pintar, hasta la próxima vez */
+const DIA = 864e5, AVISA = 7, CALLA = 2;
+const callaAviso = () => { $('#aviso').hidden = true; };
+async function avisaCopia() {
+  const t = Date.now(), c = +recuerda('copia') || 0, n = (await todos()).filter(f => f.tocado > c && (f.id !== ficha.id || !enBlanco())).length;
+  callaAviso();
+  if (!n) return;
+  let d = +recuerda('sin-copia') || 0;          // desde cuándo hay algo sin copiar
+  if (d <= c || d > t) recuerda('sin-copia', d = t);
+  if (t - d < AVISA * DIA || Math.abs(t - (+recuerda('copia-luego') || 0)) < CALLA * DIA) return;
+  $('#aviso p').textContent = `${n === 1 ? 'Un cuadro' : n + ' cuadros'} sin copia desde hace ${Math.floor((t - d) / DIA)} días.`;
+  $('#aviso').hidden = false;
+}
+$('#copia-luego').onclick = () => { recuerda('copia-luego', Date.now()); callaAviso(); };
+$('#copia-ya').onclick = async () => { await $('#cuadros').onclick(); if ($('#galeria').open) $('#copiar').click(); };
+$('#marco').addEventListener('pointerdown', callaAviso);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ficha && !ocupado) avisaCopia(); });
+
 /* copia de seguridad: todos los cuadros en un archivo */
 $('#copiar').onclick = async () => {
   if (ocupado) return;
@@ -459,7 +477,7 @@ $('#copiar').onclick = async () => {
     const t = Date.now(), l = (await todos()).filter(f => f.id !== ficha.id || !enBlanco());
     const b = await Copia.hace(l, Cuadro.losas, n => informa(`Preparando la copia: cuadro ${n} de ${l.length}…`));
     informa('Copia lista.');
-    if (await entrega(b, `oleo-copia-${hoy()}.zip`, `Copia hecha: ${l.length === 1 ? 'un cuadro' : l.length + ' cuadros'}, ${(b.size / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB. Guárdala fuera de este aparato.`, informa)) recuerda('copia', t);
+    if (await entrega(b, `oleo-copia-${hoy()}.zip`, `Copia hecha: ${l.length === 1 ? 'un cuadro' : l.length + ' cuadros'}, ${(b.size / 1e6).toLocaleString('es', { maximumFractionDigits: 1 })} MB. Guárdala fuera de este aparato.`, informa)) { recuerda('copia', t); callaAviso(); }
   } catch { informa('No se ha podido hacer la copia. Tus cuadros siguen aquí.'); }
   finally { ocupado = false; $('#galeria').inert = false; }
 };
@@ -643,6 +661,7 @@ if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist
   /* si cambia la pantalla, la paleta se rehace a su medida */
   let tm = 0;
   addEventListener('resize', () => { clearTimeout(tm); tm = setTimeout(() => { if (altoPaleta() !== paleta.S.H) hazPaleta(); }, 250); });
+  avisaCopia();
   if (!f) di('Toca un montón para coger color. Si te quedas encima, coges más.', 9000);
   (function bucle() { requestAnimationFrame(bucle); lienzo.S.pinta(); paleta.S.pinta(); })();
   window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, get pincel() { return pincel; }, get ficha() { return ficha; }, get blanco() { return enBlanco(); }, get ocupado() { return ocupado; }, get manojo() { return manojo; }, get cual() { return cual; }, get util() { return util; }, elige, toma, guardaYa };
