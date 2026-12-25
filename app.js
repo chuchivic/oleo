@@ -270,7 +270,7 @@ function inclina(e) {
 function mano(cuadro, cv, pal) {
   const S = cuadro.S;
   let id = null, tipo = '', v = 0, ux, uy, ut, k = null, tecla = false, antes;
-  const xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * S.W, (e.clientY - r.top) / r.height * S.H]; };
+  const xy = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; return [(pal ? x : alReves(x)) * S.W, (e.clientY - r.top) / r.height * S.H]; };
   const escala = () => S.W / cv.clientWidth / (pal ? 1 : vista.z);
   const presion = e => e.pointerType === 'pen' && e.pressure ? lim(e.pressure * 1.25, .1, 1) : 0;
   const abre = (x, y, p, i = null) => {
@@ -334,6 +334,7 @@ function mano(cuadro, cv, pal) {
     const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (!D && e.key !== ' ') return;
     e.preventDefault(); if (id != null) return;
+    if (D && espejo) D[0] *= -1;                // en espejo, la flecha va hacia donde se ve
     k = k || [S.W / 2, S.H / 2];
     if (e.key === ' ') { if (e.repeat) return; if (tecla) cierra(); else { abre(...k, .65); tecla = true; } }
     else { const g = e.shiftKey ? 30 : 11; k = [lim(k[0] + D[0] * g, 0, S.W), lim(k[1] + D[1] * g, 0, S.H)]; if (tecla) pincel.mueve(...k, .65); }
@@ -385,7 +386,7 @@ addEventListener('pagehide', guardaYa);
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardaYa(); });
 
 /* ---------- los cuadros ---------- */
-/* cada cuadro tiene su ficha en `datos`, y sus losas con el nombre de su id. La ficha: { id, W, H, tela, creado, tocado, mini } */
+/* cada cuadro tiene su ficha en `datos`, y sus losas con el nombre de su id. La ficha: { id, W, H, tela, creado, tocado, mini, visor, cuadricula }; los dos últimos, solo si se usan */
 const LLAVE = 'cuadro-', REF = 'foto-';         // REF: su foto de referencia, aparte, para que la ficha no pese
 let ficha = null, ocupado = false;              // ocupado: cambiando de cuadro; mientras, no se pinta
 const todos = async () => (await Cuadro.datos.grupo(LLAVE)).sort((a, b) => b.tocado - a.tocado);
@@ -403,14 +404,14 @@ const pregunta = (t, p, si) => new Promise(f => {
 });
 async function abreCuadro(f) {
   const r = await Cuadro.datos.lee(REF + f.id);
-  ficha = f; Foto.pon(r?.datos ? r : null); hazLienzo(f.W, f.H, f.tela, f.id);
+  ficha = f; Foto.pon(r?.datos ? r : null, f.visor, [f.W, f.H]); hazLienzo(f.W, f.H, f.tela, f.id); cuadricula(f.cuadricula);
   Cuadro.datos.pon('actual', f.id);
   await lienzo.recupera(); botones();
 }
 async function nuevoCuadro(forma, color, foto = null) {
   const t = Date.now(), [W, H] = medidas(forma);
   ficha = { id: 'lienzo-' + t.toString(36), W, H, tela: color, creado: t, tocado: t };
-  Foto.pon(foto); hazLienzo(W, H, color, ficha.id);
+  Foto.pon(foto); hazLienzo(W, H, color, ficha.id); cuadricula(foto ? rayas : 0);
   Cuadro.datos.pon('actual', ficha.id); Cuadro.datos.pon(LLAVE + ficha.id, ficha);
   if (foto) Cuadro.datos.pon(REF + ficha.id, foto);
   try { navigator.storage?.persist?.(); } catch {}
@@ -549,7 +550,7 @@ $('#sala').onclick = async e => {
 /* ---------- mandos ---------- */
 /* cada pincel tiene su grosor; la espátula, las cuñas y el trapo comparten otro */
 let tp = 0;
-$('#ancho').oninput = () => { if (esPincel()) { manojo[cual].ancho = +$('#ancho').value; dibuja(cual); guardaLuego(); } else recuerda('ancho', $('#ancho').value); { const a = $('#sitio').getBoundingClientRect(), b = $('#marco').getBoundingClientRect(); punta((a.left + a.width / 2 - b.left) / b.width * lienzo.S.W, (a.top + a.height / 2 - b.top) / b.height * lienzo.S.H); } clearTimeout(tp); tp = setTimeout(punta, 700); };
+$('#ancho').oninput = () => { if (esPincel()) { manojo[cual].ancho = +$('#ancho').value; dibuja(cual); guardaLuego(); } else recuerda('ancho', $('#ancho').value); { const a = $('#sitio').getBoundingClientRect(), b = $('#marco').getBoundingClientRect(); punta(alReves((a.left + a.width / 2 - b.left) / b.width) * lienzo.S.W, (a.top + a.height / 2 - b.top) / b.height * lienzo.S.H); } clearTimeout(tp); tp = setTimeout(punta, 700); };
 /* este botón limpia el pincel; el trapo que frota el lienzo es un útil */
 $('#trapo').onclick = () => { pincel.trapo(); ultimo = null; mira(); guardaLuego(); di(esPincel() ? 'Pincel limpio. Pásalo por la pintura fresca para fundirla.' : 'Limpia. Pásala por la pintura fresca.'); };
 /* trementina: la pintura va magra. Se queda en un velo y se seca sola, para pintar encima sin arrastrar */
@@ -569,7 +570,8 @@ $('#manojo').onclick = e => { const b = e.target.closest('button'); if (b) { cie
 const deshace = () => { if (lienzo.abierto) return; if (lienzo.deshace()) guardaLuego(); botones(); airea(); };
 $('#deshacer').onclick = deshace;
 
-const cierraCajon = () => { $('#cajon').classList.remove('si'); $('#mas').setAttribute('aria-expanded', false); };
+const cierraMirar = () => { $('#mirar').hidden = true; $('#mira').setAttribute('aria-expanded', false); };
+const cierraCajon = () => { cierraMirar(); $('#cajon').classList.remove('si'); $('#mas').setAttribute('aria-expanded', false); };
 $('#mas').onclick = () => { const si = !$('#cajon').classList.contains('si'); cierraCajon(); $('#cajon').classList.toggle('si', si); $('#mas').setAttribute('aria-expanded', si); };
 const acto = (id, f) => { $(id).onclick = () => { cierraCajon(); f(); botones(); guardaLuego(); }; };
 acto('#secar', () => { lienzo.seca(); di('Seco. Lo que pintes ahora queda encima.'); });
@@ -625,7 +627,7 @@ $('#otro').onclose = async () => {
   if (await cambia(() => nuevoCuadro(v('forma'), v('tela'), foto), !!foto)) $('#galeria').close();
 };
 
-/* ---------- foto de referencia y grises ---------- */
+/* ---------- foto de referencia y maneras de mirar ---------- */
 Foto.empieza({ abierta: recuerda('foto-abierta') !== '0', parte: +recuerda('foto-parte'), libre: () => !trazo && !gesto,
   cambio: (si, parte) => { recuerda('foto-abierta', si ? 1 : 0); recuerda('foto-parte', parte); } });
 $('#referencia').onclick = () => { cierraCajon(); if (ocupado) return; if (Foto.foto) { $('#ref').returnValue = 'no'; $('#ref').showModal(); } else $('#archivo-foto').click(); };
@@ -639,16 +641,58 @@ $('#archivo-foto').onchange = async e => {
 async function ponFoto(f) {
   const bien = await (f ? Cuadro.datos.pon(REF + ficha.id, f) : Cuadro.datos.borra(REF + ficha.id));
   Foto.pon(f); if (f) Foto.abre(true);
+  delete ficha.visor; marcaMirar();
   ficha.tocado = Date.now(); Cuadro.datos.pon(LLAVE + ficha.id, ficha);
   di(!f ? 'Foto quitada.' : bien === false ? 'La foto se ve, pero este aparato no la ha podido guardar.' : 'Foto puesta. Arrastra la barra para darle más o menos sitio; un toque la esconde.', 5000);
 }
 /* entornar los ojos: el cuadro y la foto en grises, para comparar los valores. La paleta sigue en color */
 $('#gris').onclick = () => {
-  const si = $('#taller').classList.toggle('gris'); $('#gris').setAttribute('aria-pressed', si); cierraCajon();
+  const si = $('#taller').classList.toggle('gris'); marcaMirar();
   di(si ? 'En grises, para ver los valores. El cuadro sigue en color.' : 'En color.', si ? 3200 : 1200);
 };
 
-/* atajos: 1 a 9 y 0 colores, + y − grosor, B siguiente pincel del manojo, P su forma, E espátula, C cuñas, T trapo, X enjuagar, M trementina, F foto, G grises, Ctrl+Z deshacer */
+/* espejo: se ven al revés el cuadro y la foto, para cazar errores de dibujo. Se puede pintar; el cuadro no se da la vuelta */
+let espejo = false, rayas = 0;
+const alReves = x => espejo ? 1 - x : x;        // de un sitio de la pantalla a uno del cuadro, de 0 a 1
+$('#espejo').onclick = () => {
+  if (trazo || gesto) return;
+  const m = $('#marco'), c = 1 - centro()[0];   // con zoom, se sigue viendo la misma parte del cuadro
+  espejo = !espejo; $('#taller').classList.toggle('espejo', espejo); punta(); Foto.espejo(espejo);
+  if (vista.z > 1) { vista.x = $('#sitio').clientWidth / 2 - m.offsetLeft - c * m.offsetWidth * vista.z; mueveVista(); mitad = centro(); }
+  marcaMirar(); di(espejo ? 'En espejo. Puedes pintar así; el cuadro no se da la vuelta.' : 'Al derecho.', espejo ? 3200 : 1200);
+};
+/* cuadrícula: cada cuadro recuerda la suya */
+const REJAS = [0, 3, 4, 6];
+function cuadricula(n) { rayas = REJAS.includes(n) ? n : 0; Foto.raya($('#cara .rejilla'), rayas); Foto.cuadricula(rayas); marcaMirar(); }
+$('#cuadricula').onclick = () => {
+  if (ocupado) return;
+  cuadricula(REJAS[(REJAS.indexOf(rayas) + 1) % REJAS.length]);
+  ficha.cuadricula = rayas; Cuadro.datos.pon(LLAVE + ficha.id, ficha);
+  di(!rayas ? 'Sin cuadrícula.' : `Cuadrícula de ${rayas} × ${rayas}.${Foto.foto && !Foto.visor && !Foto.entera ? ' En la foto marca el trozo con la forma de tu lienzo; con «Visor» eliges otro.' : ''}`, !rayas ? 1200 : 3600);
+};
+/* visor: qué trozo de la foto se pinta, con la forma del lienzo */
+$('#encuadre').onclick = () => {
+  if (ocupado || trazo || gesto) return;
+  if (Foto.mirando) { Foto.cierraVisor(); return; }
+  if (!Foto.foto) { di('El visor encuadra la foto de referencia. Pon antes una, en «Más».', 4000); return; }
+  cierraCajon();
+  Foto.abreVisor(v => {
+    if (v) ficha.visor = v; else delete ficha.visor;
+    ficha.tocado = Date.now(); Cuadro.datos.pon(LLAVE + ficha.id, ficha);
+    Foto.abre(true); marcaMirar(); di(v ? 'Encuadrada, con la forma de tu lienzo.' : 'Toda la foto.', 2000);
+  });
+};
+function marcaMirar() {
+  const gris = $('#taller').classList.contains('gris'), si = { gris, cuadricula: !!rayas, espejo, encuadre: !!Foto.visor };
+  for (const n in si) $('#' + n).setAttribute('aria-pressed', si[n]);
+  $('#cuadricula span').textContent = rayas ? `${rayas} × ${rayas}` : 'Cuadrícula';
+  $('#cuadricula').setAttribute('aria-label', rayas ? `Cuadrícula de ${rayas} por ${rayas}` : 'Cuadrícula');
+  $('#mira').classList.toggle('activa', Object.values(si).some(Boolean));
+}
+$('#mira').onclick = () => { const si = $('#mirar').hidden; cierraCajon(); $('#mirar').hidden = !si; $('#mira').setAttribute('aria-expanded', si); };
+$('#taller').addEventListener('pointerdown', e => { if (!e.target.closest('#mirar')) cierraMirar(); });
+
+/* atajos: 1 a 9 y 0 colores, + y − grosor, B siguiente pincel del manojo, P su forma, E espátula, C cuñas, T trapo, X enjuagar, M trementina, F foto, G grises, Q cuadrícula, S espejo, V visor, Ctrl+Z deshacer */
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); deshace(); return; }
@@ -660,12 +704,15 @@ addEventListener('keydown', e => {
   else if (e.key === 'x') $('#trapo').click();
   else if (e.key === 'm') $('#trementina').click();
   else if (e.key === 'g') $('#gris').click();
+  else if (e.key === 'q') $('#cuadricula').click();
+  else if (e.key === 's') $('#espejo').click();
+  else if (e.key === 'v') $('#encuadre').click();
   else if (e.key === 'f') (Foto.foto ? $('#asa') : $('#referencia')).click();
   else if (e.key === 'b') toma(esPincel() ? (cual + 1) % manojo.length : cual);
   else if (e.key === 'p') { if (!esPincel()) toma(cual); else if (elige({ pincel: 'plano', plano: 'redondo', redondo: 'abanico' }[util] || 'pincel')) di(DICE[util]); }
   else if (e.key === 'e') elige('espatula');
   else if (e.key === 'c') { elige({ lisa: 'peine', peine: 'mellada' }[util] || 'lisa'); di(DICE[util]); }
-  else if (e.key === 'Escape') cierraCajon();
+  else if (e.key === 'Escape') { cierraCajon(); Foto.cierraVisor(); }
 });
 
 /* ---------- instalada y sin internet ---------- */
@@ -701,6 +748,6 @@ if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist
   avisaCopia();
   if (!f) di('Toca un montón para coger color. Si te quedas encima, coges más.', 9000);
   (function bucle() { requestAnimationFrame(bucle); lienzo.S.pinta(); paleta.S.pinta(); })();
-  window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, get pincel() { return pincel; }, get ficha() { return ficha; }, get blanco() { return enBlanco(); }, get ocupado() { return ocupado; }, get manojo() { return manojo; }, get cual() { return cual; }, get util() { return util; }, elige, toma, guardaYa };
+  window.prueba = { get lienzo() { return lienzo; }, get paleta() { return paleta; }, get pincel() { return pincel; }, get ficha() { return ficha; }, get blanco() { return enBlanco(); }, get ocupado() { return ocupado; }, get manojo() { return manojo; }, get cual() { return cual; }, get util() { return util; }, get rayas() { return rayas; }, elige, toma, guardaYa };
 })();
 }

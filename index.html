@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Óleo</title>
-<meta name="claude:search" content="Aplicación para pintar al óleo en el navegador. Se coge color de los montones de pintura, se mezcla en una paleta de madera o de cristal y se pinta en un lienzo con un manojo de cinco pinceles, cada uno con su forma (lengua de gato, plano, redondo o abanico), su grosor y su color, que se cargan, se agotan, arrastran la pintura fresca y dejan relieve, o con una espátula y cuñas de silicona. Con un trapo se sacan luces frotando. Responde a la presión y la inclinación del lápiz. Hay varias paletas de color y zoom con dos dedos. Con trementina, la pintura queda en capas finas que secan en segundos, para trabajar graso sobre magro. Se puede secar, raspar, deshacer, mover la luz y guardar la imagen. Se puede poner al lado una foto de referencia y verlo todo en grises, para comparar los valores. Los cuadros quedan en una galería.">
+<meta name="claude:search" content="Aplicación para pintar al óleo en el navegador. Se coge color de los montones de pintura, se mezcla en una paleta de madera o de cristal y se pinta en un lienzo con un manojo de cinco pinceles, cada uno con su forma (lengua de gato, plano, redondo o abanico), su grosor y su color, que se cargan, se agotan, arrastran la pintura fresca y dejan relieve, o con una espátula y cuñas de silicona. Con un trapo se sacan luces frotando. Responde a la presión y la inclinación del lápiz. Hay varias paletas de color y zoom con dos dedos. Con trementina, la pintura queda en capas finas que secan en segundos, para trabajar graso sobre magro. Se puede secar, raspar, deshacer, mover la luz y guardar la imagen. Se puede poner al lado una foto de referencia y verlo todo en grises, en espejo o con cuadrícula, y encuadrar la foto con un visor. Los cuadros quedan en una galería.">
 <meta name="description" content="Un lienzo, pinceles y una paleta. Coge color, mézclalo y pinta.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#34322f">
@@ -15,14 +15,24 @@
 <body>
 <main>
   <div id="taller" class="cerrada">
-  <section id="foto" aria-label="Foto de referencia" hidden><img alt="Foto de referencia" draggable="false"></section>
+  <section id="foto" aria-label="Foto de referencia" hidden><div id="trozo"><img alt="Foto de referencia" draggable="false"><svg class="rejilla" aria-hidden="true"></svg></div></section>
   <button id="asa" aria-controls="foto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9h.01"/></svg></button>
   <section id="sitio" aria-label="Lienzo">
-    <div id="marco"><canvas id="lienzo" tabindex="0" role="img" aria-label="Lienzo. Con el teclado: flechas para mover el pincel, espacio para apoyarlo o levantarlo."></canvas><svg id="punta" aria-hidden="true"><path/><path/></svg></div>
+    <div id="marco"><div id="cara"><canvas id="lienzo" tabindex="0" role="img" aria-label="Lienzo. Con el teclado: flechas para mover el pincel, espacio para apoyarlo o levantarlo."></canvas><svg class="rejilla" aria-hidden="true"></svg><svg id="punta" aria-hidden="true"><path/><path/></svg></div></div>
     <button id="encajar" aria-label="Ver el cuadro entero" hidden></button>
     <div id="aviso" role="status" hidden><p></p><button id="copia-ya" class="lleno">Hacer copia</button><button id="copia-luego">Luego</button></div>
     <p id="voz" aria-live="polite"></p>
   </section>
+  <div id="visor" role="group" aria-label="Visor. Flechas para mover la foto, más y menos para acercarla." tabindex="-1" hidden>
+    <img alt="" draggable="false"><div id="ventana"><svg class="rejilla" aria-hidden="true"></svg></div>
+    <div id="visor-pie"><p>Mueve la foto con un dedo. Con dos, más cerca o más lejos.</p><button id="visor-no">Toda la foto</button><button id="visor-si" class="lleno">Listo</button></div>
+  </div>
+  <div id="mirar" role="group" aria-label="Maneras de mirar" hidden>
+    <button id="gris" aria-label="Ver en grises" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9"/><path fill="currentColor" d="M13 4a9 9 0 0 1 0 18z"/></svg>Grises</button>
+    <button id="cuadricula" aria-label="Cuadrícula" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 4h18v18H4zM10 4v18M16 4v18M4 10h18M4 16h18"/></svg><span>Cuadrícula</span></button>
+    <button id="espejo" aria-label="Ver en espejo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path stroke-dasharray="2.5 3.2" d="M13 3v20"/><path d="M9.5 7v12H3z"/><path fill="currentColor" d="M16.5 7v12H23z"/></svg>Espejo</button>
+    <button id="encuadre" aria-label="Visor: encuadrar la foto" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 5h20v16H3zM8 9.5h10v7H8z"/></svg>Visor</button>
+  </div>
   </div>
   <div id="utiles" role="group" aria-label="Con qué pintas">
     <button data-n="pincel" title="Lengua de gato" aria-label="Lengua de gato" aria-pressed="true"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M9 10h8v7c0 3-2 5-4 5s-4-2-4-5z"/></svg>Lengua</button>
@@ -34,7 +44,7 @@
     <button data-n="peine" title="Cuña de peine" aria-label="Cuña de peine" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-3v-4h-2v4h-3v-4h-2v4H9v-4H7v4H4z"/></svg>Peine</button>
     <button data-n="mellada" title="Cuña mellada" aria-label="Cuña mellada" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-2l-1-5-2 5h-4l-2-3-1 3H7l-1-4-1 4H4z"/></svg>Mellada</button>
     <button data-n="trapo" title="Trapo" aria-label="Trapo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8c4-4 7 1 10-2s6-1 8 1c-2 4 1 7-1 11-4 3-6-1-9 1s-6 2-8-1c2-3-1-6 0-10zM10 11c2 1 3 4 2 7M16 9c0 2-1 3-1 5"/></svg>Trapo</button>
-    <button id="gris" title="Ver en grises" aria-label="Ver en grises" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9"/><path fill="currentColor" d="M13 4a9 9 0 0 1 0 18z"/></svg>Grises</button>
+    <button id="mira" aria-label="Mirar: grises, cuadrícula, espejo y visor" aria-expanded="false" aria-controls="mirar"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2.5 13C6 8 9.3 6 13 6s7 2 10.5 7C20 18 16.7 20 13 20S6 18 2.5 13z"/><circle cx="13" cy="13" r="3.2"/></svg>Mirar</button>
   </div>
   <section id="mesa" aria-label="Paleta y pincel">
     <div id="barra">

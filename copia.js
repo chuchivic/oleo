@@ -105,6 +105,8 @@ async function* lee(archivo) {
       const c = n.slice(0, -11), f = JSON.parse(new TextDecoder().decode(await z[n]())), { id, W, H, tela } = f;
       if (f.oleo !== VERSION || !/^lienzo(-[a-z0-9]{1,20}){0,6}$/.test(id) || ![W, H].every(v => Number.isInteger(v) && v >= 64 && v <= 6000) || !(f.tocado > 0 && f.tocado < 8e15)) throw Error('ficha');
       const ficha = { id, W, H, tela: String(tela), creado: +f.creado || f.tocado, tocado: f.tocado };
+      if (f.visor) ficha.visor = f.visor;       // foto.js y app.js comprueban estos dos al abrir el cuadro
+      if (f.cuadricula) ficha.cuadricula = f.cuadricula;
       const losas = separa(await z[c + 'pintura.bin'](), Math.ceil(W / 64) * Math.ceil(H / 64));
       if (z[c + 'foto.jpg']) {
         const b = new Blob([await z[c + 'foto.jpg']()], { type: 'image/jpeg' });

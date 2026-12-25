@@ -15,10 +15,14 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (cristal sobre gris, o madera). Cada una guarda sus mezclas. **Limpiar** quita las mezclas y deja los montones; el mismo botón las recupera hasta que vuelves a tocar la paleta.
 - **Secar** deja lo pintado como fondo. **Raspar** quita la pintura y deja la mancha. **Guardar imagen** descarga un PNG al doble de tamaño. El cuadro se guarda solo, según pintas.
 - **Foto de referencia:** en **Más**. Se ve junto al lienzo, a un lado o encima, según dónde quepan mejor los dos. Arrastra la barra que los separa para repartir el sitio; un toque esconde la foto y otro la trae. Tiene su propio zoom, con dos dedos. Cada cuadro guarda la suya, reducida a 2048 puntos y sin los datos ocultos, como el lugar. No sale en la imagen guardada.
+- **Mirar:** el último botón de los útiles abre cuatro maneras de mirar: grises, cuadrícula, espejo y visor. Ninguna toca el cuadro ni la imagen guardada, y con todas se puede pintar. El punto amarillo avisa de que hay alguna puesta.
 - **Grises:** como entornar los ojos. El cuadro y la foto se ven en sus valores; la paleta sigue en color. Solo cambia la vista: se puede pintar así, y lo guardado sigue en color.
+- **Cuadrícula:** cada toque cambia: 3 × 3, 4 × 4, 6 × 6 y ninguna. Parte cada lado en trozos iguales, en el lienzo y en la foto, así que se corresponden cuadro a cuadro. Si la foto tiene otra forma, marca en ella el trozo con la forma del lienzo.
+- **Espejo:** el cuadro y la foto, al revés, para cazar errores de dibujo. Lo que pintas cae donde lo ves.
+- **Visor:** una ventana con la forma del lienzo; mueves y acercas la foto por detrás. Con **Listo** se queda solo ese trozo; **Toda la foto** lo quita. La foto entera sigue guardada. Cada cuadro recuerda su visor y su cuadrícula, y los dos van en la copia de seguridad.
 - **Mis cuadros:** la galería. Cada lienzo nuevo se añade; los que se quedan en blanco no se guardan. Todo vive en el navegador de ese aparato (IndexedDB), no en la nube.
 - **Copia de seguridad:** en la galería, un `.zip` con todos los cuadros, que se pueden seguir pintando al recuperarlo, una foto de cada uno y su foto de referencia, si tiene. Al recuperar no se pisa nada: si el cuadro de aquí ha cambiado, el de la copia entra como otro. Las mezclas de la paleta no van en la copia. Si pasa una semana con algo sin copiar, un aviso lo recuerda al abrir la app.
-- **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `B` siguiente pincel del manojo, `P` su forma, `E` espátula, `C` cuñas, `T` trapo, `X` enjuagar, `M` trementina, `F` foto, `G` grises, `Ctrl+Z` deshacer.
+- **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `B` siguiente pincel del manojo, `P` su forma, `E` espátula, `C` cuñas, `T` trapo, `X` enjuagar, `M` trementina, `F` foto, `G` grises, `Q` cuadrícula, `S` espejo, `V` visor, `Ctrl+Z` deshacer.
 
 ## Instalarla en el tablet
 
@@ -37,7 +41,7 @@ Si hay una versión nueva, se descarga al abrir la app con internet y se ve la s
 - `hoja.js`: la espátula, las cuñas y el trapo. Un filo que barre la pintura, la lleva consigo y la suelta donde falta.
 - `cuadro.js`: divide la superficie en losas de 64 × 64 para deshacer y guardar sólo lo que cambia.
 - `copia.js`: hace y lee el `.zip` de la copia. Lo que viene de un archivo se comprueba antes de guardarlo.
-- `foto.js`: la foto de referencia: leerla, colocarla y su zoom.
+- `foto.js`: la foto de referencia: leerla, colocarla y su zoom, el visor y las rayas de la cuadrícula.
 - `app.js`: paletas, lienzo, zoom, la mano y los mandos. Para añadir una paleta, otra entrada en `PALETAS`.
 - `sw.js` y `app.webmanifest`: para instalarla y abrirla sin internet. Si añades un archivo a la app, apúntalo en `ARCHIVOS`, en `sw.js`.
 - `letra/` e `icono/`: la letra (Alegreya Sans, licencia OFL) y los iconos.

@@ -17,12 +17,13 @@ small{display:block;font-size:14px;line-height:1.2;color:var(--s)}
 input[type=range]{width:100%;height:44px;accent-color:var(--a);cursor:pointer;touch-action:none}
 
 main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}
-#taller{display:flex;overflow:hidden;padding-top:env(safe-area-inset-top)}
+#taller{position:relative;display:flex;overflow:hidden;padding-top:env(safe-area-inset-top)}
 #sitio{position:relative;flex:1;display:grid;place-items:center;overflow:hidden;touch-action:none}
 /* la foto de referencia, a la izquierda del lienzo o encima */
 #taller.encima{flex-direction:column}
 #foto{position:relative;flex:0 0 40%;overflow:hidden;touch-action:none;-webkit-touch-callout:none}
-#foto img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none}
+#trozo{position:absolute;left:50%;top:50%;overflow:hidden;pointer-events:none}
+#trozo img,#visor img{position:absolute;max-width:none;pointer-events:none}
 #asa{position:relative;z-index:1;flex:0 0 16px;display:grid;place-items:center;min-height:0;padding:0;border-radius:0;background:none;touch-action:none}
 #asa::before{content:"";position:absolute;inset:0 -6px 0 -22px}
 #asa::after{content:"";width:5px;height:56px;border-radius:3px;background:var(--s)}
@@ -34,8 +35,25 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 .cerrada #asa::before{inset:-8px -6px -8px 0}
 .cerrada #asa::after{display:none}
 .cerrada #asa svg{display:block}
-.gris #lienzo,.gris #foto img{filter:url(#grises)}
+.gris #lienzo,.gris #foto img,.gris #visor img{filter:url(#grises)}
 #marco{position:relative;transform-origin:0 0;--z:1;box-shadow:0 14px 34px -10px #000a}
+#cara{position:absolute;inset:0}
+.espejo #cara{scale:-1 1}
+/* cuadrícula: raya clara sobre otra oscura, para que se vea sobre cualquier color. Igual de fina con zoom */
+.rejilla{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.rejilla line,.rejilla rect{fill:none;stroke:#0006;stroke-width:calc(3px/var(--z,1))}
+.rejilla .clara{stroke:#fffd;stroke-width:calc(1px/var(--z,1))}
+/* el visor: una ventana con la forma del lienzo, y la foto se mueve por detrás */
+#visor{position:absolute;inset:0;z-index:3;overflow:hidden;background:var(--pared);touch-action:none;outline:0;-webkit-touch-callout:none}
+#visor img{left:0;top:0}
+#ventana{position:absolute;box-shadow:0 0 0 1.5px #fff,0 0 0 200vmax #1a1917d9;pointer-events:none}
+#visor-pie{position:absolute;inset:calc(8px + env(safe-area-inset-top)) 12px auto;display:flex;align-items:center;gap:8px}
+#visor-pie p{flex:1;line-height:1.2;text-wrap:balance;pointer-events:none}
+#visor-pie button{flex:none}
+#visor-pie button:not(.lleno){background:#4a4743}
+/* maneras de mirar: junto a su botón, y se queda abierto para tocar varias */
+#mirar{position:absolute;right:0;bottom:0;z-index:4;display:flex;gap:2px;padding:5px;border-radius:14px 0 0 0;background:var(--mesa);box-shadow:0 0 26px -6px #000c}
+#mirar button{width:76px;padding:4px 0 5px}
 /* huella del útil vista desde arriba: borde blanco con sombra, para que se vea sobre cualquier color */
 #punta{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:0;transform-origin:0 0;will-change:transform}
 #punta path{fill:none;stroke:#0007;stroke-width:calc(4px/var(--z));stroke-linejoin:round}
@@ -82,11 +100,13 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 
 /* útiles: siempre a la vista. El punto es el color que lleva cada uno */
 #utiles{display:flex;gap:2px;padding:5px 6px;background:var(--mesa);overflow-x:auto;scrollbar-width:none}
-#utiles button{position:relative;flex:1 0 58px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:52px;padding:3px 0 4px;background:none;font-size:13px;line-height:1.1}
-#utiles button:hover{background:#ffffff17}
-#utiles button[aria-pressed=true]{background:var(--t);color:var(--mesa)}
-#utiles [data-n=espatula],#utiles [data-n=trapo],#gris{margin-left:9px}
-#utiles svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#utiles button,#mirar button{position:relative;display:grid;justify-items:center;align-content:center;gap:1px;min-height:52px;padding:3px 0 4px;background:none;font-size:13px;line-height:1.1}
+#utiles button{flex:1 0 58px}
+#utiles button:hover,#mirar button:hover{background:#ffffff17}
+#utiles button[aria-pressed=true],#utiles #mira[aria-expanded=true],#mirar button[aria-pressed=true]{background:var(--t);color:var(--mesa)}
+#utiles [data-n=espatula],#utiles [data-n=trapo],#mira{margin-left:9px}
+#mira.activa::after{content:"";position:absolute;top:4px;left:calc(50% + 11px);width:12px;height:12px;border-radius:50%;background:var(--a);box-shadow:0 0 0 1.5px #0005}
+#utiles svg,#mirar svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #utiles [data-n]::after{content:"";position:absolute;top:4px;left:calc(50% + 11px);width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #0005;opacity:var(--v,0)}
 #cajon{position:absolute;right:0;bottom:100%;z-index:2;width:min(100%,420px);padding:14px 14px 10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a;display:none}
 #cajon.si{display:block}
@@ -146,7 +166,8 @@ dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
   main{grid-template:minmax(0,1fr)/calc(66px + env(safe-area-inset-left)) minmax(0,1fr) clamp(330px,34vw,440px)}
   #utiles{grid-area:1/1;flex-direction:column;justify-content:safe center;overflow:hidden auto;padding:5px 4px 5px calc(4px + env(safe-area-inset-left))}
   #utiles button{flex:0 1 62px;min-height:46px}
-  #utiles [data-n=espatula],#utiles [data-n=trapo],#gris{margin:7px 0 0}
+  #utiles [data-n=espatula],#utiles [data-n=trapo],#mira{margin:7px 0 0}
+  #mirar{left:0;right:auto;flex-direction:column;border-radius:0 14px 0 0}
   #mesa{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right)}
   #tabla{margin:0 auto}
   #cajon{top:calc(54px + env(safe-area-inset-top));bottom:auto;width:100%;border-radius:0 0 16px 16px;box-shadow:0 20px 30px -8px #000a}
