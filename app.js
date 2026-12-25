@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const { Pincel, Hoja, Trapo, PIG, mezcla, css, lim, mez } = Pintura;
 
 const NOMBRES = {
-  blanco: 'Blanco de titanio', cadmio: 'Amarillo de cadmio medio', quinacridona: 'Rojo quinacridona', granza: 'Laca de granza oscura', cobalto: 'Azul cobalto', amarillo: 'Amarillo limón', ocre: 'Ocre', bermellon: 'Bermellón', laca: 'Carmín',
+  blanco: 'Blanco de titanio', cadmio: 'Amarillo de cadmio medio', quinacridona: 'Rosa quinacridona', granza: 'Laca de granza oscura', cobalto: 'Azul cobalto', amarillo: 'Amarillo limón', ocre: 'Ocre', bermellon: 'Bermellón', laca: 'Carmín',
   sombra: 'Tierra de sombra', viridiana: 'Verde viridiana', ultramar: 'Azul ultramar', negro: 'Negro'};
 /* paletas de color. mezclas: las dos que salen empezadas. guarda: con qué nombre se guardan en el aparato */
 const PALETAS = {
