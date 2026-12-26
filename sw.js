@@ -3,7 +3,7 @@
    Un archivo nuevo de la aplicación hay que añadirlo a ARCHIVOS, o sin internet faltará. */
 const CAJA = 'oleo';
 const ARCHIVOS = ['./', 'estilo.css', 'pintura.js', 'hoja.js', 'cuadro.js', 'copia.js', 'foto.js', 'app.js', 'app.webmanifest',
-  'letra/alegreya-sans-500.woff2', 'letra/alegreya-sans-700.woff2', 'icono/192.png', 'icono/512.png', 'icono/recortable-512.png', 'icono/apple-180.png'];
+  'letra/alegreya-sans-500.woff2', 'letra/alegreya-sans-700.woff2', 'icono/pintado-192.png', 'icono/pintado-512.png', 'icono/pintado-recortable-512.png', 'icono/pintado-apple-180.png'];
 
 /* o se baja todo o no se toca nada: así no se mezclan versiones ni se guarda la página de entrada del alojamiento en lugar de la app */
 const baja = async () => {

@@ -33,7 +33,7 @@ Hace falta abrirla una vez con internet desde una dirección `https`. Después f
 
 Los cuadros van unidos a la dirección. Los pintados en claude.ai no aparecen solos en la app instalada: haz allí una copia de seguridad y recupérala en la nueva. Lo mismo si la app cambia de dirección.
 
-Si hay una versión nueva, se descarga al abrir la app con internet y se ve la siguiente vez que se abre.
+Si hay una versión nueva, se descarga al abrir la app con internet y se ve la siguiente vez que se abre. El icono de la pantalla de inicio puede tardar más; en Android, Chrome puede preguntarte antes de cambiarlo. No hace falta desinstalar: al hacerlo se pueden borrar los cuadros.
 
 ## Archivos
 
@@ -44,7 +44,7 @@ Si hay una versión nueva, se descarga al abrir la app con internet y se ve la s
 - `foto.js`: la foto de referencia: leerla, colocarla y su zoom, el visor y las rayas de la cuadrícula.
 - `app.js`: paletas, lienzo, zoom, la mano y los mandos. Para añadir una paleta, otra entrada en `PALETAS`.
 - `sw.js` y `app.webmanifest`: para instalarla y abrirla sin internet. Si añades un archivo a la app, apúntalo en `ARCHIVOS`, en `sw.js`.
-- `letra/` e `icono/`: la letra (Alegreya Sans, licencia OFL) y los iconos.
+- `letra/` e `icono/`: la letra (Alegreya Sans, licencia OFL) y los iconos. El icono es una «Ó» pintada con `pintura.js`: cadmio que vira a quinacridona, sobre ultramar. Si lo cambias, dale otro nombre de archivo: Chrome solo cambia el icono de una app instalada si cambia su dirección.
 
 ## Abrirla
 
