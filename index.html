@@ -66,7 +66,7 @@
         <button id="nuevo">Lienzo nuevo<small>Este se queda guardado</small></button>
         <button id="secar">Secar<small>Para pintar encima sin arrastrar</small></button>
         <button id="raspar">Raspar<small>Queda la mancha en la tela</small></button>
-        <button id="paletas">Paleta<small>Colores, madera o cristal</small></button>
+        <button id="paletas">Paleta<small>Tubos, cristal o madera</small></button>
         <button id="guardar">Guardar imagen<small>Un PNG del cuadro</small></button>
         <button id="como">Cómo se usa<small>Ayuda y primeros pasos</small></button>
       </div>
@@ -78,8 +78,10 @@
   <form method="dialog">
     <h2 id="elige-t">Paleta</h2>
     <fieldset id="colores"></fieldset>
+    <fieldset id="cajatubos" hidden></fieldset>
+    <p id="elige-p" role="status"></p>
     <fieldset id="tablas"></fieldset>
-    <p>Cada paleta guarda sus mezclas.</p>
+    <p>Cada cuadro recuerda sus tubos. Las mezclas también se guardan.</p>
     <div class="pie"><button class="lleno">Listo</button></div>
   </form>
 </dialog>
@@ -126,7 +128,7 @@
     <li><h3>El lápiz</h3><p>Aprieta para abrir el pincel y túmbalo para apoyar la panza. Con dos dedos acercas el lienzo.</p></li>
     <li><h3 data-de="#utiles #mira">Mirar</h3><p>Grises, cuadrícula, espejo y visor solo cambian cómo lo ves. El cuadro sigue igual.</p></li>
     <li><h3>Dónde están mis cuadros</h3><p>Se guardan solos, pero únicamente en este navegador. En Más, Mis cuadros, puedes hacer una copia.</p></li>
-    <li><h3>Los colores</h3><p>Son una aproximación en pantalla a los del tubo.</p></li>
+    <li><h3>Los colores</h3><p>Son una aproximación en pantalla a los del tubo. En Más, Paleta, eliges qué tubos sacas al cristal. Cada cuadro recuerda los suyos.</p></li>
   </ul>
 </dialog>
 <dialog id="duda" aria-labelledby="duda-t">
