@@ -58,12 +58,25 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 #punta{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;opacity:0;transform-origin:0 0;will-change:transform}
 #punta path{fill:none;stroke:#0007;stroke-width:calc(4px/var(--z));stroke-linejoin:round}
 #punta path+path{stroke:#fff;stroke-width:calc(1.5px/var(--z))}
-#encajar{position:absolute;top:12px;right:12px;background:#211f1de6;font-weight:700}
-#voz{position:absolute;bottom:12px;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 32px);padding:7px 14px 8px;border-radius:10px;background:#211f1de6;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .3s}
+#encajar{position:absolute;z-index:1;top:12px;right:12px;background:#211f1de6;font-weight:700}
+/* arriba, porque abajo, en claude.ai, los tapa su barra. Bajo los mensajes se puede pintar */
+#avisos{position:absolute;inset:12px 12px auto;z-index:1;display:grid;justify-items:center;gap:8px;pointer-events:none}
+#avisos button{pointer-events:auto}
+#voz{max-width:calc(100% - 8px);padding:7px 14px 8px;border-radius:10px;background:#211f1de6;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .3s}
 #voz.si{opacity:1}
-/* arriba, porque abajo, en claude.ai, lo tapa su barra */
-#aviso{position:absolute;top:12px;left:50%;translate:-50%;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:#211f1df2;box-shadow:0 10px 26px -8px #000a}
+#aviso,#guia{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;padding:8px 8px 8px 16px;border-radius:14px;background:#211f1df2;box-shadow:0 10px 26px -8px #000a}
+#aviso{flex-wrap:wrap;pointer-events:auto}
 #aviso p{padding-right:6px;text-wrap:balance}
+#guia p{line-height:1.2;text-wrap:balance}
+#guia small{flex:none}
+#guia button{flex:none}
+#guia.fin{flex-wrap:wrap}
+#sitio:has(#guia:not([hidden])) #encajar{top:auto;bottom:12px}
+/* lo que señala la introducción */
+.senala{outline:3px solid var(--a);outline-offset:2px;animation:senala 1.1s ease-in-out infinite alternate}
+#tabla.senala,#manojo.senala,#barra #manojo .senala{outline-offset:-3px}
+#manojo.senala{border-radius:10px}
+@keyframes senala{to{outline-color:#e3b93c80}}
 
 #mesa{position:relative;background:var(--mesa);padding-bottom:env(safe-area-inset-bottom)}
 #barra{display:grid;grid-template-columns:44px minmax(60px,1fr) auto auto auto;gap:4px 8px;align-items:center;padding:5px 12px}
@@ -111,7 +124,6 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 #cajon{position:absolute;right:0;bottom:100%;z-index:2;width:min(100%,420px);padding:14px 14px 10px;background:var(--mesa);border-radius:16px 16px 0 0;box-shadow:0 -14px 30px -12px #000a;display:none}
 #cajon.si{display:block}
 .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#referencia{grid-column:1/-1}
 .dos button{text-align:left;padding:8px 12px 9px;line-height:1.2}
 #cajon label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:8px}
 .pie{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
@@ -156,6 +168,18 @@ dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
 #sala .quita{position:absolute;right:0;top:0;width:44px;height:44px;padding:9px;border-radius:0 10px;background:#211f1dcc}
 #sala .quita svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
+/* cómo se usa */
+#ayuda{width:min(760px,calc(100% - 24px))}
+#ayuda ul{list-style:none;padding:0;margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px 28px}
+#ayuda h3{display:flex;align-items:center;gap:8px}
+#ayuda svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#ayuda svg .mango{fill:#a8703a;stroke:none}
+#ayuda svg .virola{fill:#a8a39a;stroke:none}
+#ayuda svg .cabeza{fill:var(--a)}
+h3{font-size:18px;line-height:1.2;font-weight:700}
+#ayuda p{margin-top:3px}
+#repite{margin-top:14px}
+
 .copia{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #ffffff1f}
 .copia p{flex:1 0 100%;margin:0}
 #estado{color:var(--t);min-height:1.4em}
@@ -186,4 +210,4 @@ dialog .pie{justify-content:flex-end;margin-top:18px;gap:8px}
   #cajon{display:block;position:static;z-index:auto;box-shadow:none;padding-top:6px}
   #mas{display:none}
 }
-@media(prefers-reduced-motion:reduce){#voz{transition:none}}
+@media(prefers-reduced-motion:reduce){#voz{transition:none}.senala{animation:none}}

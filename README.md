@@ -22,6 +22,8 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - **Visor:** una ventana con la forma del lienzo; mueves y acercas la foto por detrás. Con **Listo** se queda solo ese trozo; **Toda la foto** lo quita. La foto entera sigue guardada. Cada cuadro recuerda su visor y su cuadrícula, y los dos van en la copia de seguridad.
 - **Mis cuadros:** la galería. Cada lienzo nuevo se añade; los que se quedan en blanco no se guardan. Todo vive en el navegador de ese aparato (IndexedDB), no en la nube.
 - **Copia de seguridad:** en la galería, un `.zip` con todos los cuadros, que se pueden seguir pintando al recuperarlo, una foto de cada uno y su foto de referencia, si tiene. Al recuperar no se pisa nada: si el cuadro de aquí ha cambiado, el de la copia entra como otro. Las mezclas de la paleta no van en la copia. Si pasa una semana con algo sin copiar, un aviso lo recuerda al abrir la app.
+- **Primeros pasos:** la primera vez, cinco pasos que se aprenden pintando: coger color, pintar, otro pincel con otro color, volver al primero y mezclar. Cada uno señala dónde tocar y pasa al hacerlo; **Saltar** los quita. Quien ya tiene cuadros no los ve al abrir: están en **Más**, **Cómo se usa**. Al repetirlos se pinta en un lienzo de prueba, que se queda en la galería si has pintado algo, y al salir vuelven tu cuadro, tus pinceles y tus mezclas. Si la app se cierra a medias, también.
+- **Avisos de una vez:** al estrenar las formas, el trapo, Enjuagar, la trementina y Mirar, una frase con lo que más confunde.
 - **Teclado:** flechas y Espacio, `1` a `9` colores, `+` y `-` grosor, `B` siguiente pincel del manojo, `P` su forma, `E` espátula, `C` cuñas, `T` trapo, `X` enjuagar, `M` trementina, `F` foto, `G` grises, `Q` cuadrícula, `S` espejo, `V` visor, `Ctrl+Z` deshacer.
 
 ## Instalarla en el tablet
@@ -42,6 +44,7 @@ Si hay una versión nueva, se descarga al abrir la app con internet y se ve la s
 - `cuadro.js`: divide la superficie en losas de 64 × 64 para deshacer y guardar sólo lo que cambia.
 - `copia.js`: hace y lee el `.zip` de la copia. Lo que viene de un archivo se comprueba antes de guardarlo.
 - `foto.js`: la foto de referencia: leerla, colocarla y su zoom, el visor y las rayas de la cuadrícula.
+- `guia.js`: los cinco pasos: qué dicen, qué señalan y cuándo están hechos. El lienzo de prueba, en `app.js`.
 - `app.js`: paletas, lienzo, zoom, la mano y los mandos. Para añadir una paleta, otra entrada en `PALETAS`.
 - `sw.js` y `app.webmanifest`: para instalarla y abrirla sin internet. Si añades un archivo a la app, apúntalo en `ARCHIVOS`, en `sw.js`.
 - `letra/` e `icono/`: la letra (Alegreya Sans, licencia OFL) y los iconos. El icono es una «Ó» pintada con `pintura.js`: cadmio que vira a quinacridona, sobre ultramar. Si lo cambias, dale otro nombre de archivo: Chrome solo cambia el icono de una app instalada si cambia su dirección.

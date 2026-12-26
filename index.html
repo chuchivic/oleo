@@ -20,8 +20,11 @@
   <section id="sitio" aria-label="Lienzo">
     <div id="marco"><div id="cara"><canvas id="lienzo" tabindex="0" role="img" aria-label="Lienzo. Con el teclado: flechas para mover el pincel, espacio para apoyarlo o levantarlo."></canvas><svg class="rejilla" aria-hidden="true"></svg><svg id="punta" aria-hidden="true"><path/><path/></svg></div></div>
     <button id="encajar" aria-label="Ver el cuadro entero" hidden></button>
-    <div id="aviso" role="status" hidden><p></p><button id="copia-ya" class="lleno">Hacer copia</button><button id="copia-luego">Luego</button></div>
-    <p id="voz" aria-live="polite"></p>
+    <div id="avisos">
+      <div id="guia" role="group" aria-label="Primeros pasos" hidden><p role="status"></p><small></small><button id="guia-salta">Saltar</button><button id="guia-otro" hidden></button><button id="guia-sigue" class="lleno" hidden>Seguir en este</button></div>
+      <div id="aviso" role="status" hidden><p></p><button id="copia-ya" class="lleno">Hacer copia</button><button id="copia-luego">Luego</button></div>
+      <p id="voz" aria-live="polite"></p>
+    </div>
   </section>
   <div id="visor" role="group" aria-label="Visor. Flechas para mover la foto, más y menos para acercarla." tabindex="-1" hidden>
     <img alt="" draggable="false"><div id="ventana"><svg class="rejilla" aria-hidden="true"></svg></div>
@@ -65,6 +68,7 @@
         <button id="raspar">Raspar<small>Queda la mancha en la tela</small></button>
         <button id="paletas">Paleta<small>Colores, madera o cristal</small></button>
         <button id="guardar">Guardar imagen<small>Un PNG del cuadro</small></button>
+        <button id="como">Cómo se usa<small>Ayuda y primeros pasos</small></button>
       </div>
       <label for="luz">Luz<input id="luz" type="range" min="0" max="360" value="218"></label>
     </div>
@@ -108,6 +112,23 @@
 <input id="archivo-foto" type="file" accept="image/*" hidden>
 <!-- el valor de cada color: su luz, sumada como la ve el ojo. No toca el cuadro, solo cómo se ve -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="grises" x="0" y="0" width="1" height="1" color-interpolation-filters="linearRGB"><feColorMatrix values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 1 0"/></filter></svg>
+<dialog id="ayuda" aria-labelledby="ayuda-t">
+  <div class="alto"><h2 id="ayuda-t">Cómo se usa</h2><form method="dialog"><button>Cerrar</button></form></div>
+  <button id="repite" class="lleno">Repetir los cinco pasos</button>
+  <!-- data-de: el mando del que se copia el dibujo -->
+  <ul>
+    <li><h3 data-de="#manojo button">Cinco pinceles</h3><p>Uno para cada color, como en el estudio: cambias de color sin limpiar. Cada uno recuerda su forma, su grosor y su pintura.</p></li>
+    <li><h3 data-de="#utiles [data-n=plano]">Las formas</h3><p>Lengua, Plano, Redondo y Abanico cambian el pincel que tienes en la mano. No toman otro.</p></li>
+    <li><h3 data-de="#utiles [data-n=trapo]">Trapo o Enjuagar</h3><p>El trapo frota el lienzo y saca luces. Enjuagar limpia el pincel que tienes en la mano, y solo ese.</p></li>
+    <li><h3>El color se me ensucia</h3><p>La pintura fresca se arrastra, como en el lienzo. Pulsa Secar, en Más, para pintar encima, o toma un pincel limpio.</p></li>
+    <li><h3>Secar o Raspar</h3><p>Secar fija lo pintado. Raspar quita la pasta y deja la mancha.</p></li>
+    <li><h3>Trementina</h3><p>Para empezar: capas finas que secan en segundos. Quítala para pintar encima con cuerpo.</p></li>
+    <li><h3>El lápiz</h3><p>Aprieta para abrir el pincel y túmbalo para apoyar la panza. Con dos dedos acercas el lienzo.</p></li>
+    <li><h3 data-de="#utiles #mira">Mirar</h3><p>Grises, cuadrícula, espejo y visor solo cambian cómo lo ves. El cuadro sigue igual.</p></li>
+    <li><h3>Dónde están mis cuadros</h3><p>Se guardan solos, pero únicamente en este navegador. En Más, Mis cuadros, puedes hacer una copia.</p></li>
+    <li><h3>Los colores</h3><p>Son una aproximación en pantalla a los del tubo.</p></li>
+  </ul>
+</dialog>
 <dialog id="duda" aria-labelledby="duda-t">
   <form method="dialog"><h2 id="duda-t"></h2><p></p><div class="pie"><button value="no">Cancelar</button><button value="si"></button></div></form>
 </dialog>
@@ -116,6 +137,7 @@
 <script src="cuadro.js"></script>
 <script src="copia.js"></script>
 <script src="foto.js"></script>
+<script src="guia.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
