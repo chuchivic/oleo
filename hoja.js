@@ -164,17 +164,26 @@ class Trapo extends Pincel {
       const u = (i + .5) / TM * 2.1 - 1.05, v = (j + .5) / TM * 2.1 - 1.05, e = lim((this.borde(Math.atan2(v, u)) - Math.hypot(u, v)) / .22, 0, 1);
       this.huella[j * TM + i] = e && e * (.25 + 1.5 * ruido(u * 5 + this.m[0] * 9, v * 5 + this.m[1] * 9) ** 1.4);
     }
-    Object.assign(this, { S, r: R, a: null, x, y, mx: x, my: y, p, resto: 0, d: 0, ux: null, uy: null });
+    this.salto = Math.max(4, R * .2);           // cuanto más grande, más largo el paso: en cada uno frota en proporción
+    this.S = S; this.r = R;
+    Object.assign(this, { a: null, x, y, mx: x, my: y, p, resto: 0, d: 0, ux: null, uy: null });
+  }
+  /* no tiene dirección ni gira: basta con repartir los pasos por el camino */
+  tramo(ax, ay, cx, cy, bx, by, p0, p1) {
+    const l = Math.hypot(cx - ax, cy - ay) + Math.hypot(bx - cx, by - cy), e = this.salto;
+    let s = e - this.resto;
+    for (; s <= l; s += e) { const t = s / l, u = 1 - t; this.d += e; this.paso(u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by, mez(p0, p1, t)); }
+    this.resto = l - (s - e);
   }
   sube() {
-    if (this.S && this.d < 2) for (let i = 0; i < 12; i++) this.paso(this.x, this.y, this.p);   // apretar sin frotar
+    if (this.S && this.d < 2) for (let i = 0; i < 12; i++) this.paso(this.x, this.y, this.p, 4 / this.salto);   // apretar sin frotar
     else super.sube();
     this.S = null;
   }
   paso(x, y, p, f1 = 1) {
     const S = this.S, { W, H, h, k, sec, bajo } = S, { r: R, q, huella } = this, E = R * 1.05, g1 = TM / (2 * E), poros = S.trama > 0;
     S.antes?.(x - E, y - E, x + E, y + E);
-    const fuerza = 4.2 * p ** 1.4 * lim(R * .07, 1, this.salto) / R * f1;
+    const fuerza = 4.2 * p ** 1.4 * this.salto / R * f1;
     let s = 0; const nuevo = new Float32Array(C);
     for (let Y = Math.max(1, Math.ceil(y - E)); Y < Math.min(H - 1, y + E); Y++) for (let X = Math.max(1, Math.ceil(x - E)); X < Math.min(W - 1, x + E); X++) {
       const j = Y * W + X, hj = h[j];
