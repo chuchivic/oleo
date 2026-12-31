@@ -27,27 +27,30 @@ const azar=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.
 
 /* ---- color ---- */
 /* reflectancia aproximada de cada pigmento a 420, 460 … 700 nm.
-   Cadmio, quinacridona, ultramar, cobalto y viridiana están ajustados para que el montón dé el color que publica
-   Royal Talens de su óleo Van Gogh (271, 366, 504, 511 y 616). Es una muestra de pantalla, no una medida de la pintura.
-   La granza (331) no se tocó: su muestra, #b3004d, es la de una capa fina, y así sale ya al extenderla sobre blanco. */
+   Ultramar, cobalto, viridiana y cadmio están ajustados por cómo mezclan (rebajados con blanco, entre ellos y con granza),
+   a partir de óleos medidos con espectrofotómetro: Asadi Shahmirzadi, Babaei y Seidel, «A Multispectral Dataset of Oil
+   and Watercolor Paints», 2020 (doi 10.2352/ISSN.2470-1173.2020.5.MAAP-107, CC BY 4.0). Las curvas se leyeron de sus
+   gráficas, quitando el reflejo de la superficie, que apaga las mezclas si se cuenta como color. La fuerza con que
+   tiñe cada uno no viene en el artículo: es una elección. Por eso no hay que retocarlos mirando solo el montón.
+   La quinacridona imita la muestra de pantalla del óleo Van Gogh de Royal Talens (366); la granza (331) es aproximada. */
 const ESPECTRO={
   blanco:[.80,.90,.93,.94,.94,.94,.94,.94],
   amarillo:[.05,.055,.27,.80,.89,.91,.91,.91],
   ocre:[.065,.085,.14,.29,.46,.51,.53,.56],
   bermellon:[.05,.05,.05,.06,.18,.68,.80,.84],
-  ultramar:[.216,.282,.123,.057,.042,.047,.072,.231],
-  cobalto:[.21,.305,.177,.057,.034,.042,.114,.34],
+  ultramar:[.16,.197,.1,.023,.012,.015,.034,.091],
+  cobalto:[.247,.275,.27,.042,.007,.021,.333,.7],
   laca:[.20,.18,.09,.055,.10,.44,.70,.80],
-  viridiana:[.025,.031,.059,.05,.018,.018,.017,.019],   // casi negra en masa; con granza, negro cromático
+  viridiana:[.014,.056,.087,.057,.02,.006,.028,.074],   // casi negra en masa; con granza, negro cromático
   naranja:[.05,.05,.055,.12,.55,.80,.86,.88],
-  cadmio:[.052,.059,.136,.56,.615,.615,.648,.686],
+  cadmio:[.032,.026,.161,.508,.715,.839,.898,.918],
   quinacridona:[.088,.072,.034,.022,.057,.356,.63,.762],
   granza:[.039,.033,.021,.017,.022,.118,.311,.476],
   sombra:[.04,.045,.055,.08,.115,.14,.16,.18],
   negro:[.046,.046,.043,.040,.037,.036,.036,.036]};
 const ks=R=>Float32Array.from(R,r=>(1-r)*(1-r)/(2*r)),refl=k=>1+k-Math.sqrt(k*k+2*k);
 /* poder cubriente aproximado: 1 tapa, 0 es un cristal */
-const CUBRE={blanco:1,cadmio:1,quinacridona:.35,granza:.3,amarillo:.8,ocre:.75,bermellon:1,naranja:.9,ultramar:.35,cobalto:.45,laca:.35,viridiana:.35,sombra:.6,negro:.8};
+const CUBRE={blanco:1,cadmio:.64,quinacridona:.35,granza:.3,amarillo:.8,ocre:.75,bermellon:1,naranja:.9,ultramar:.16,cobalto:.2,laca:.35,viridiana:.24,sombra:.6,negro:.8};
 const PIG=Object.fromEntries(Object.entries(ESPECTRO).map(([n,r])=>[n,Float32Array.from([...ks(r).map(k=>k*CUBRE[n]),CUBRE[n]])]));
 /* bandas -> sRGB lineal, con luz D65 y observador CIE 1931 */
 const M=(()=>{const x=[.1344,.2908,.0049,.2904,.9163,.8544,.1649,.0114],y=[.004,.06,.323,.954,.87,.381,.061,.0041],z=[.6456,1.6692,.272,.0203,.0017,.0002,0,0],
