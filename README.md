@@ -2,6 +2,8 @@
 
 El kit de pintura de un pintor al óleo cuando no tiene los bártulos a mano.
 
+**La base de la app es la mezcla realista de los colores.** Va por delante de lo demás. Todo cambio en la pintura, los pinceles, los pigmentos o la paleta se prueba haciendo mezclas, con pincel fino y gordo, y comparándolas con las de antes. Los colores se ajustan por cómo mezclan, no solo por cómo se ve el montón.
+
 Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo mezclas y pintas. La pintura se acaba, arrastra la que pisa y deja relieve.
 
 - **Pasta:** un toque en el montón coge lo normal. Otro toque, o quedarse quieto encima, coge más. El círculo de la barra enseña el color que llevas y su aro, lo que queda (blanco) y la pasta de más (amarillo).
