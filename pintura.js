@@ -143,8 +143,8 @@ class Superficie{
     this.sucio(x-r*1.5,y-r*1.5,x+r*1.5,y+r*1.5)}
   /* pasar la espátula: queda la mancha en los poros de la tela */
   raspa(f=.05){for(let i=0;i<this.h.length;i++)this.h[i]*=f*(.5+1.6*(1-TR[((i/this.W|0)&255)*256+(i%this.W&255)]));this.sucio(0,0,this.W,this.H)}
-  /* limpiar con un trapo el hueco de una forma: dentro(x,y) */
-  reserva(dentro,x0,y0,x1,y1){for(let y=y0|0;y<y1;y++)for(let x=x0|0;x<x1;x++)if(dentro(x,y))this.h[y*this.W+x]*=.03;this.sucio(x0,y0,x1,y1)}
+  /* limpiar con un trapo el hueco de una forma: dentro(x,y). resto: lo que queda */
+  reserva(dentro,x0,y0,x1,y1,resto=.03){for(let y=y0|0;y<y1;y++)for(let x=x0|0;x<x1;x++)if(dentro(x,y))this.h[y*this.W+x]*=resto;this.sucio(x0,y0,x1,y1)}
   /* los chorreones: bajan t milisegundos, dejan un reguero fino y acaban en una gota. Devuelve si queda alguno */
   escurre(t){const{W,H,h,k,fresco:fr}=this;
     for(const g of this.gotas){

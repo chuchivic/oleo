@@ -6,6 +6,9 @@ const { Pincel, Hoja, Trapo, PIG, mezcla, css, lim, mez } = Pintura;
 const NOMBRES = {
   blanco: 'Blanco de titanio', cadmio: 'Amarillo de cadmio medio', quinacridona: 'Rosa quinacridona', granza: 'Laca de granza oscura', cobalto: 'Azul cobalto', amarillo: 'Amarillo limón', ocre: 'Ocre', bermellon: 'Bermellón', laca: 'Carmín',
   sombra: 'Tierra de sombra', viridiana: 'Verde viridiana', ultramar: 'Azul ultramar', negro: 'Negro'};
+/* los tubos que hay, en el orden en que se ponen en el cristal. Para añadir uno: aquí, en NOMBRES, y en ESPECTRO y CUBRE, en pintura.js */
+const TUBOS = ['blanco', 'amarillo', 'cadmio', 'ocre', 'bermellon', 'quinacridona', 'laca', 'granza', 'sombra', 'ultramar', 'cobalto', 'viridiana', 'negro'];
+const CABEN = 10;                               // con más, los montones no se aciertan con el lápiz
 /* paletas de color. mezclas: las dos que salen empezadas. guarda: con qué nombre se guardan en el aparato */
 const PALETAS = {
   impresionista: { nombre: 'Impresionista', guarda: 'paleta-impresionista', tubos: ['blanco', 'cadmio', 'quinacridona', 'granza', 'ultramar', 'cobalto', 'viridiana'], mezclas: [['cadmio', 'quinacridona'], ['blanco', 'cobalto']] },
@@ -42,7 +45,10 @@ const pincelDe = (forma, ancho) => ({ forma, ancho, u: new Pincel(forma) });
 const MANOJO = [['pincel', 42], ['plano', 55], ['plano', 55], ['redondo', 28], ['abanico', 48]], manojo = MANOJO.map(q => pincelDe(...q));
 let cual = 0, util = manojo[0].forma, pincel = manojo[0].u;
 const esHoja = () => pincel instanceof Hoja, esTrapo = () => pincel instanceof Trapo, esPincel = () => !esHoja() && !esTrapo();
-let lienzo, paleta, tela = 'cruda', luz = 218, colores = 'impresionista', tabla = 'cristal';
+let lienzo, paleta, tela = 'cruda', luz = 218, tabla = 'cristal';
+/* colores: una de PALETAS, o MIA, los tubos elegidos para este cuadro (mios). duenyo: de qué cuadro son */
+const MIA = 'mia';
+let colores = 'impresionista', mios = [], duenyo = '';
 
 /* ---------- avisos ---------- */
 let reloj = 0;
@@ -121,7 +127,7 @@ async function traeManojo() {                   // devuelve si ya había uno
     if (e && vale(e[0], u.L) && vale(e[1], u.q) && e[2] >= 1 && e[2] <= 4) u.vuelve(e.slice(0, 3));   // la trementina se ha evaporado
     Object.assign(q, { forma, ancho, u });
   });
-  else { manojo[0].ancho = +(recuerda('ancho') ?? 42); manojo[0].u.moja(PIG[tubos().at(-2)], 1.05); }   // la primera vez: el grosor que ya usabas y un color, para empezar
+  else { manojo[0].ancho = +(recuerda('ancho') ?? 42); manojo[0].u.moja(PIG[tubos().at(-2) || tubos()[0]], 1.05); }   // la primera vez: el grosor que ya usabas y un color, para empezar
   cual = manojo[g?.cual] ? g.cual : 0; pincel = manojo[cual].u;
   manojo.forEach((_, i) => dibuja(i)); leido = true; elige(manojo[cual].forma);
   return !!g;
@@ -130,7 +136,17 @@ async function traeManojo() {                   // devuelve si ya había uno
 /* ---------- paleta ---------- */
 const PW = 800, LOSA = 64;
 const lado = matchMedia('(min-aspect-ratio:1/1)'), fijo = matchMedia('(min-aspect-ratio:1/1) and (min-height:760px)');
-const tubos = () => PALETAS[colores].tubos;
+const tubos = () => colores === MIA ? mios : PALETAS[colores].tubos;
+/* con qué nombre se guardan las mezclas: las paletas fijas las comparten todos los cuadros; con tubos elegidos, cada cuadro tiene las suyas */
+const cristalDe = id => 'paleta-' + id;
+const nombrePaleta = () => ensayo ? ENSAYO : colores === MIA ? cristalDe(duenyo) : PALETAS[colores].guarda;
+/* los colores que recuerda un cuadro. Los de antes no recuerdan ninguno: siguen con la última paleta fija que se eligió */
+function coloresDe(f) {
+  const c = recuerda('color'), hay = n => typeof n === 'string' && Object.hasOwn(PALETAS, n);
+  mios = Array.isArray(f?.tubos) ? [...new Set(f.tubos)].filter(n => TUBOS.includes(n)).slice(0, CABEN) : [];
+  duenyo = f?.id || '';
+  colores = f?.paleta === MIA && mios.length ? MIA : hay(f?.paleta) ? f.paleta : hay(c) ? c : 'impresionista';
+}
 const sitioDe = i => { const c = PW / tubos().length, r = Math.min(c * .37, 46); return [(i + .5) * c, r * 1.4, r]; };
 const montones = () => tubos().forEach((n, i) => paleta.S.monton(...sitioDe(i), PIG[n], i + 1));
 const enMonton = (x, y) => tubos().find((n, i) => { const [a, b, r] = sitioDe(i); return y < b + r * 1.15 && Math.hypot(x - a, y - b) < r * 1.3; });
@@ -147,25 +163,39 @@ function ponTabla(n) {
   for (let y = 0; y < H; y++) for (let x = 0; x < PW; x++) { const v = Math.sqrt(tinte(x, y, H)); for (let b = 0; b < 8; b++) S.sec[(y * PW + x) * 8 + b] = Math.min(255, base[b] * v); }
   S.trama = trama; S.brillo = brillo; S.cuerpo = cuerpo; S.sucio(0, 0, PW, H);
 }
-async function hazPaleta() {
-  const vieja = paleta, H = altoPaleta(), cv = estrena('#paleta'), t = tubos(), guarda = ensayo ? ENSAYO : PALETAS[colores].guarda, mia = paleta = new Cuadro(cv, guarda, PW, H, { fondo: PIG.blanco, mezclas: true });
+const ponTubos = () => { $('#tubos').innerHTML = tubos().map((n, i) => { const [x, y, r] = sitioDe(i); return `<button data-n="${n}" aria-label="${NOMBRES[n]}" style="left:${x / PW * 100}%;top:${y / paleta.S.H * 100}%;width:${r * 2.3 / PW * 100}%"></button>`; }).join(''); };
+/* lleva: las mezclas que hay a la vista pasan a la paleta nueva. de: las trae de otra guardada */
+let haciendo = null;
+const hazPaleta = o => haciendo = rehazPaleta(o);
+async function rehazPaleta({ lleva = false, de } = {}) {
+  const vieja = paleta, H = altoPaleta(), cv = estrena('#paleta'), guarda = nombrePaleta(), mia = paleta = new Cuadro(cv, guarda, PW, H, { fondo: PIG.blanco, mezclas: true });
   if (ensayo) mia.guarda = async () => true;   // las mezclas de prueba no se guardan
   ponTabla(tabla);
-  if (vieja?.nombre === guarda) {               // otro tamaño: las mezclas siguen en su sitio
+  if (vieja && (lleva || vieja.nombre === guarda)) {   // otro tamaño, u otro nombre: las mezclas siguen en su sitio
     const n = PW * Math.min(H, vieja.S.H);
     mia.S.h.set(vieja.S.h.subarray(0, n));
     mia.S.k.set(vieja.S.k.subarray(0, n * 9));
   }
   mano(mia, cv, true); limpiable();
   montones();
-  $('#tubos').innerHTML = t.map((n, i) => { const [x, y, r] = sitioDe(i); return `<button data-n="${n}" aria-label="${NOMBRES[n]}" style="left:${x / PW * 100}%;top:${y / H * 100}%;width:${r * 2.3 / PW * 100}%"></button>`; }).join('');
+  ponTubos();
   encaja(); alumbra();
   if (vieja) { const g = vieja.guarda(); vieja.S.gl?.getExtension('WEBGL_lose_context')?.loseContext(); await g; }
-  const habia = await mia.recupera(), marca = 'vista-' + guarda;
+  if (lleva) { mia.antes(0, 0, PW - 1, H - 1); guardaLuego(); }   // todo por guardar, con su nombre nuevo
+  const habia = lleva || await mia.recupera(de), marca = 'vista-' + guarda;
   if (paleta !== mia) return;
-  if (!habia && !await Cuadro.datos.lee(marca) && !mia.S.h.some((v, i) => v && i > PW * 160)) muestra();
-  if (!ensayo) Cuadro.datos.pon(marca, true);
+  if (de) guardaLuego();
+  if (!habia && colores !== MIA && !await Cuadro.datos.lee(marca) && !mia.S.h.some((v, i) => v && i > PW * 160)) muestra();
+  if (!ensayo && colores !== MIA) Cuadro.datos.pon(marca, true);
   montones(); Guia.revisa();
+}
+/* saca un tubo al cristal o lo guarda. Las mezclas no se tocan: solo se quitan los montones viejos y se ponen los nuevos */
+function sacaTubo(n, si) {
+  const { S } = paleta, orden = t => TUBOS.indexOf(t);
+  tubos().forEach((_, i) => { const [x, y, r] = sitioDe(i), a = r * 1.2; paleta.antes(x - a, y - a, x + a, y + a); S.reserva((u, v) => Math.hypot(u - x, v - y) < a, Math.max(0, x - a), Math.max(0, y - a), Math.min(PW, x + a), y + a, 0); });
+  if (si) { const i = mios.findIndex(t => orden(t) > orden(n)); mios.splice(i < 0 ? mios.length : i, 0, n); }   // los demás no cambian de orden
+  else mios = mios.filter(t => t !== n);
+  ultimo = null; limpiable(); montones(); ponTubos();
 }
 $('#tubos').onclick = e => { const b = e.target.closest('button'); if (b) coge(b.dataset.n); };
 /* dos mezclas empezadas, para que se vea que la tabla sirve para mezclar */
@@ -394,7 +424,7 @@ const guardaYa = async () => {
   const c = lienzo, f = ficha, p = paleta?.guarda();
   if (!c || !f) return true;
   if (c.abierto) { guardaLuego(); return false; }
-  if (c.sucias.size) { f.tocado = Date.now(); Cuadro.datos.pon(LLAVE + f.id, f); }
+  if (c.sucias.size) { f.tocado = Date.now(); f.paleta ??= colores; Cuadro.datos.pon(LLAVE + f.id, f); }
   const bien = await c.guarda(); await p;
   if (!bien && !c.abierto && !avisado) { avisado = true; di('Este aparato no deja guardar más. Usa «Guardar imagen» para no perder el cuadro.', 9000); }
   return bien;
@@ -405,7 +435,7 @@ addEventListener('pagehide', guardaYa);
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardaYa(); });
 
 /* ---------- los cuadros ---------- */
-/* cada cuadro tiene su ficha en `datos`, y sus losas con el nombre de su id. La ficha: { id, W, H, tela, creado, tocado, mini, visor, cuadricula }; los dos últimos, solo si se usan */
+/* cada cuadro tiene su ficha en `datos`, y sus losas con el nombre de su id. La ficha: { id, W, H, tela, creado, tocado, mini, paleta, tubos, visor, cuadricula }; los tres últimos, solo si se usan */
 const LLAVE = 'cuadro-', REF = 'foto-';         // REF: su foto de referencia, aparte, para que la ficha no pese
 let ficha = null, ocupado = false;              // ocupado: cambiando de cuadro; mientras, no se pinta
 const todos = async () => (await Cuadro.datos.grupo(LLAVE)).sort((a, b) => b.tocado - a.tocado);
@@ -416,7 +446,7 @@ const retrata = () => {
   S.pinta(); if (!S.cv.width) return;
   c.getContext('2d').drawImage(S.cv, 0, 0, c.width, c.height); ficha.mini = c.toDataURL('image/jpeg', .84);
 };
-const tira = async id => { await Cuadro.datos.borra(LLAVE + id); await Cuadro.datos.borra(REF + id); await Cuadro.olvida(id); };
+const tira = async id => { await Cuadro.datos.borra(LLAVE + id); await Cuadro.datos.borra(REF + id); await Cuadro.olvida(id); if (paleta?.nombre === cristalDe(id)) paleta.sucias.clear(); await Cuadro.olvida(cristalDe(id)); };
 const pregunta = (t, p, si) => new Promise(f => {
   const d = $('#duda'); $('#duda-t').textContent = t; $('#duda p').textContent = p; $('#duda [value=si]').textContent = si;
   d.returnValue = 'no'; d.onclose = () => f(d.returnValue === 'si'); d.showModal();
@@ -425,23 +455,25 @@ async function abreCuadro(f) {
   const r = await Cuadro.datos.lee(REF + f.id);
   ficha = f; Foto.pon(r?.datos ? r : null, f.visor, [f.W, f.H]); hazLienzo(f.W, f.H, f.tela, f.id); cuadricula(f.cuadricula);
   Cuadro.datos.pon('actual', f.id);
+  coloresDe(f); if (!ensayo && paleta.nombre !== nombrePaleta()) await hazPaleta();
   await lienzo.recupera(); botones();
 }
 async function nuevoCuadro(forma, color, foto = null) {
   const t = Date.now(), [W, H] = medidas(forma);
-  ficha = { id: 'lienzo-' + t.toString(36), W, H, tela: color, creado: t, tocado: t };
+  ficha = { id: 'lienzo-' + t.toString(36), W, H, tela: color, creado: t, tocado: t, paleta: colores, ...colores === MIA && { tubos: [...mios] } };
   Foto.pon(foto); hazLienzo(W, H, color, ficha.id); cuadricula(foto ? rayas : 0);
   Cuadro.datos.pon('actual', ficha.id); Cuadro.datos.pon(LLAVE + ficha.id, ficha);
   if (foto) Cuadro.datos.pon(REF + ficha.id, foto);
+  coloresDe(ficha); if (colores === MIA && !ensayo) await hazPaleta({ lleva: true });   // el lienzo es nuevo; el cristal, el mismo
   try { navigator.storage?.persist?.(); } catch {}
 }
-/* antes de cambiar de cuadro, el de ahora tiene que estar a salvo. Si está en blanco, no se guarda. suelta: tampoco si solo tiene una foto, que se va con el lienzo nuevo */
-async function cambia(f, suelta = false) {
+/* antes de cambiar de cuadro, el de ahora tiene que estar a salvo. Si está en blanco, no se guarda. suelta: tampoco si solo tiene una foto, que se va con el lienzo nuevo. aparta: se guarda aunque esté en blanco */
+async function cambia(f, suelta = false, aparta = false) {
   if (ocupado || lienzo.abierto) return false;
   ocupado = true;
   try {
     lienzo.orea(); clearTimeout(ta);
-    if (enBlanco() || suelta) { clearTimeout(pend); lienzo.sucias.clear(); await lienzo.guarda(); await tira(ficha.id); }
+    if (!aparta && (enBlanco() || suelta)) { clearTimeout(pend); lienzo.sucias.clear(); await lienzo.guarda(); await tira(ficha.id); }
     else {
       retrata();
       if (!(await guardaYa() && await Cuadro.datos.pon(LLAVE + ficha.id, ficha) !== false) && !await pregunta('Este cuadro no se ha guardado', 'El navegador no lo permite; quizá no queda sitio. Si sigues, lo pierdes. Puedes volver y usar «Guardar imagen».', 'Seguir y perderlo')) return false;
@@ -640,11 +672,28 @@ $('#guardar').onclick = async () => {
 /* paletas: colores y tabla */
 const muestrario = () => {
   const op = (g, n, t, i, si) => `<label><input type="radio" name="${g}" value="${n}"${si ? ' checked' : ''}>${i}<span>${t}</span></label>`;
-  $('#colores').innerHTML = '<legend>Colores</legend>' + Object.entries(PALETAS).map(([n, p]) => op('colores', n, p.nombre, `<b>${p.tubos.map(t => `<i style="background:${css(PIG[t])}"></i>`).join('')}</b>`, n === colores)).join('');
+  $('#colores').innerHTML = '<legend>Colores</legend>' + [...Object.entries(PALETAS), [MIA, { nombre: 'Elegir tubos', tubos: mios }]].map(([n, p]) => op('colores', n, p.nombre, `<b>${p.tubos.map(t => `<i style="background:${css(PIG[t])}"></i>`).join('')}</b>`, n === colores)).join('');
+  $('#cajatubos').hidden = colores !== MIA;
+  $('#cajatubos').innerHTML = '<legend>En el cristal</legend>' + TUBOS.map(n => `<label><input type="checkbox" value="${n}"${mios.includes(n) ? ' checked' : ''}><i style="background:${css(PIG[n])}"></i><span>${NOMBRES[n]}</span></label>`).join('');
   $('#tablas').innerHTML = '<legend>Dónde mezclas</legend>' + Object.entries(TABLAS).map(([n, t]) => op('tabla', n, t.nombre, `<i class="${n}" style="background-color:${css(mezcla(t.color))}"></i>`, n === tabla)).join('');
 };
-$('#paletas').onclick = () => { cierraCajon(); muestrario(); $('#elige').showModal(); };
-$('#colores').onchange = e => { colores = e.target.value; recuerda('color', colores); hazPaleta(); };
+$('#paletas').onclick = () => { cierraCajon(); if (ocupado || paleta.abierto) return; $('#elige-p').textContent = ''; muestrario(); $('#elige').showModal(); };
+const apuntaColores = () => { ficha.paleta = colores; if (mios.length) ficha.tubos = [...mios]; Cuadro.datos.pon(LLAVE + ficha.id, ficha); guardaLuego(); };
+$('#colores').onchange = async e => {
+  const n = e.target.value, lleva = n === MIA && !mios.length;   // la primera vez se parte de lo que hay en el cristal
+  await haciendo;
+  if (lleva) mios = [...tubos()];
+  colores = n; duenyo = ficha.id; if (n !== MIA) recuerda('color', n);
+  apuntaColores(); $('#elige-p').textContent = ''; const p = hazPaleta({ lleva }); muestrario(); $(`#colores [value=${n}]`).focus(); await p;
+};
+$('#cajatubos').onchange = async e => {
+  const { value: n, checked: si } = e.target;
+  await haciendo;
+  const no = si ? mios.length >= CABEN && `Caben ${CABEN} montones. Quita uno para sacar otro.` : mios.length < 2 && 'Deja al menos un tubo en el cristal.';
+  if (no) e.target.checked = !si; else if (si !== mios.includes(n)) { sacaTubo(n, si); apuntaColores(); }
+  $('#elige-p').textContent = no || '';
+  $('#colores label:last-child b').innerHTML = mios.map(t => `<i style="background:${css(PIG[t])}"></i>`).join('');
+};
 $('#tablas').onchange = e => { ponTabla(e.target.value); recuerda('tabla', tabla); };
 /* limpiar deja los montones y quita las mezclas. Hasta que se vuelve a tocar la paleta, se puede deshacer */
 const limpiable = (si = true) => { const b = $('#limpiar'); b.textContent = si ? 'Limpiar' : 'Recuperar'; b.setAttribute('aria-label', si ? 'Limpiar la paleta' : 'Recuperar las mezclas'); b.dataset.si = si ? 1 : ''; if (si && paleta) paleta.historia.length = 0; };
@@ -757,13 +806,15 @@ let ensayo = null;
 const descansa = si => { cierraCajon(); for (const b of document.querySelectorAll('#mas,#cajon button')) b.disabled = si; };
 async function ensaya() {
   if (Guia.activa || ensayo || ocupado || lienzo.abierto || paleta.abierto || pincel.S) return;
-  const mio = { ficha, vacio: enBlanco(), cual, util, colores, manojo: manojo.map(q => ({ ...q })) };
+  const mio = { ficha, vacio: enBlanco(), cual, util, colores, mios, manojo: manojo.map(q => ({ ...q })) };
   await guardaManojo();
-  if (!await cambia(() => nuevoCuadro('ajustado', 'cruda'))) return;
-  if (!mio.vacio) Cuadro.datos.pon('actual', mio.ficha.id);
-  ensayo = mio;
+  const suyo = mio.vacio && colores === MIA;    // un lienzo en blanco con tubos elegidos tampoco se tira: tiene su cristal
+  await haciendo; await paleta.guarda();
+  ensayo = mio; colores = 'impresionista';
+  if (!await cambia(() => nuevoCuadro('ajustado', 'cruda'), false, suyo)) { ensayo = null; colores = mio.colores; return; }
+  if (!mio.vacio || suyo) Cuadro.datos.pon('actual', mio.ficha.id);
   manojo.forEach((q, i) => { Object.assign(q, pincelDe(...MANOJO[i])); dibuja(i); });
-  cual = 0; colores = 'impresionista'; elige(manojo[0].forma);
+  cual = 0; elige(manojo[0].forma);
   descansa(true); calla(); callaAviso(); Guia.abre('Volver a mi lienzo');
   await hazPaleta();
 }
@@ -780,11 +831,15 @@ async function sale(que) {
   if (que === 'sigue') Cuadro.datos.pon('actual', ficha.id);
   else if (!await cambia(async () => { if (mio.vacio) await Cuadro.datos.pon(LLAVE + mio.ficha.id, mio.ficha); await abreCuadro(mio.ficha); })) return;
   Guia.cierra(); descansa(false);
-  ensayo = null; colores = mio.colores;
+  ensayo = null;
+  /* si sigue en el de prueba, se lleva su paleta */
+  const de = que === 'sigue' && mio.colores === MIA ? cristalDe(mio.ficha.id) : undefined;
+  if (que === 'sigue') { ({ colores, mios } = mio); duenyo = ficha.id; apuntaColores(); }
   mio.manojo.forEach((q, i) => { Object.assign(manojo[i], q); dibuja(i); });
   cual = mio.cual; elige(mio.util); botones();
   if (que !== 'sigue') queda();
-  await hazPaleta();
+  await hazPaleta({ de });
+  if (de && mio.vacio && await guardaYa()) await tira(mio.ficha.id);
 }
 Guia.prepara({ ve: () => ({ manojo, cual, esPincel: esPincel() }), acaba: sale });
 
@@ -826,11 +881,11 @@ if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist
 /* ---------- en marcha ---------- */
 (async () => {
   luz = +(recuerda('luz') ?? 218); $('#luz').value = luz;
-  const c = recuerda('color'), viejo = await Cuadro.datos.lee('lienzo');
+  const viejo = await Cuadro.datos.lee('lienzo');
   /* antes solo había un cuadro: pasa a ser el primero de la galería */
   if (viejo?.W && await Cuadro.datos.pon(LLAVE + 'lienzo', { id: 'lienzo', ...viejo, creado: Date.now(), tocado: Date.now() }) !== false) { await Cuadro.datos.pon('actual', 'lienzo'); await Cuadro.datos.borra('lienzo'); }
   const l = await todos(), actual = await Cuadro.datos.lee('actual'), f = l.find(q => q.id === actual) || l[0];
-  if (PALETAS[c]) colores = c;
+  coloresDe(f);
   if (TABLAS[recuerda('tabla')]) tabla = recuerda('tabla');
   if (viejo?.W) await Cuadro.datos.pon('vista-paleta', true);
   const usado = await traeManojo();

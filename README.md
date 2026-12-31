@@ -12,7 +12,9 @@ Un lienzo, una paleta y con qué pintar. Tocas un montón para coger color, lo m
 - **Lápiz:** presión e inclinación. Al tumbarlo, el pincel apoya la panza y abre más. El giro se probó y se quitó: no iba fino.
 - **Zoom** con dos dedos o con la rueda del ratón. El botón `×2` vuelve al cuadro entero.
 - **Colores de la paleta principal:** ajustados con las muestras que publica Royal Talens de su óleo [Van Gogh](https://www.royaltalens.com/products/van-gogh-oil-colour-tube-40-ml): blanco de titanio (118), amarillo de cadmio medio (271), rosa quinacridona (366), laca de granza oscura (331), ultramar (504), cobalto (511) y viridiana (616). Son colores de pantalla, no medidas de pintura real. El blanco y la granza se quedaron como estaban.
-- **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (cristal sobre gris, o madera). Cada una guarda sus mezclas. **Limpiar** quita las mezclas y deja los montones; el mismo botón las recupera hasta que vuelves a tocar la paleta.
+- **Paleta:** colores (impresionista, que es la principal, básica o Zorn) y dónde mezclas (cristal sobre gris, o madera). Cada una guarda sus mezclas, que comparten todos los cuadros.
+- **Elegir tubos:** en **Paleta**, qué tubos sacas al cristal para este cuadro, hasta diez. Parte de lo que tengas puesto, y al sacar o guardar un tubo las mezclas se quedan. Cada cuadro recuerda sus tubos y, si los has elegido tú, también sus mezclas. Un lienzo nuevo empieza con el cristal como lo tenías. Los tubos van en la copia de seguridad; las mezclas, no. Los cuadros de antes siguen con la última paleta que elegiste.
+- **Limpiar la paleta:** **Limpiar** quita las mezclas y deja los montones; el mismo botón las recupera hasta que vuelves a tocar la paleta.
 - **Secar** deja lo pintado como fondo. **Raspar** quita la pintura y deja la mancha. **Guardar imagen** descarga un PNG al doble de tamaño. El cuadro se guarda solo, según pintas.
 - **Foto de referencia:** en **Más**. Se ve junto al lienzo, a un lado o encima, según dónde quepan mejor los dos. Arrastra la barra que los separa para repartir el sitio; un toque esconde la foto y otro la trae. Tiene su propio zoom, con dos dedos. Cada cuadro guarda la suya, reducida a 2048 puntos y sin los datos ocultos, como el lugar. No sale en la imagen guardada.
 - **Mirar:** el último botón de los útiles abre cuatro maneras de mirar: grises, cuadrícula, espejo y visor. Ninguna toca el cuadro ni la imagen guardada, y con todas se puede pintar. El punto amarillo avisa de que hay alguna puesta.
@@ -45,7 +47,7 @@ Si hay una versión nueva, se descarga al abrir la app con internet y se ve la s
 - `copia.js`: hace y lee el `.zip` de la copia. Lo que viene de un archivo se comprueba antes de guardarlo.
 - `foto.js`: la foto de referencia: leerla, colocarla y su zoom, el visor y las rayas de la cuadrícula.
 - `guia.js`: los cinco pasos: qué dicen, qué señalan y cuándo están hechos. El lienzo de prueba, en `app.js`.
-- `app.js`: paletas, lienzo, zoom, la mano y los mandos. Para añadir una paleta, otra entrada en `PALETAS`.
+- `app.js`: paletas, lienzo, zoom, la mano y los mandos. Para añadir una paleta, otra entrada en `PALETAS`. Para añadir un tubo: `TUBOS` y `NOMBRES`, y su color y lo que cubre en `ESPECTRO` y `CUBRE`, en `pintura.js`.
 - `sw.js` y `app.webmanifest`: para instalarla y abrirla sin internet. Si añades un archivo a la app, apúntalo en `ARCHIVOS`, en `sw.js`.
 - `letra/` e `icono/`: la letra (Alegreya Sans, licencia OFL) y los iconos. El icono es una «Ó» pintada con `pintura.js`: cadmio que vira a quinacridona, sobre ultramar. Si lo cambias, dale otro nombre de archivo: Chrome solo cambia el icono de una app instalada si cambia su dirección.
 

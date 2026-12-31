@@ -232,11 +232,12 @@ return class Cuadro {
     if (bien === false) return false;
     return antes === false ? this.guarda() : true;
   }
-  async recupera() {
-    const l = await Cuadro.losas(this.nombre);
+  /* nombre: si es otro, se trae lo de ese y queda por guardar con el suyo */
+  async recupera(nombre = this.nombre) {
+    const l = await Cuadro.losas(nombre);
     if (!l?.length) return false;
     for (const [i, o] of l) if (i < this.cols * this.filas) this.abre(i, o);
-    this.sucias.clear();
+    if (nombre === this.nombre) this.sucias.clear();
     return true;
   }
   olvida() { this.sucias.clear(); return Cuadro.olvida(this.nombre); }

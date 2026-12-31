@@ -154,6 +154,13 @@ fieldset label:has(:focus-visible){outline:3px solid var(--a)}
 #colores span{grid-area:1/1}
 #colores b{display:flex}
 #colores i{width:24px;height:24px;margin-left:-5px;border-radius:50%;border:1.5px solid var(--mesa)}
+#cajatubos{gap:4px}
+#cajatubos label{align-content:start;min-height:76px;gap:5px;font-size:14px;color:var(--s)}
+#cajatubos label:has(:checked){color:var(--t)}
+#cajatubos i{width:30px;height:30px;border-radius:50%;opacity:.45}
+#cajatubos :checked+i{opacity:1;box-shadow:0 0 0 2px var(--mesa),0 0 0 4px var(--a)}
+#elige-p{margin-top:8px;color:var(--a)}
+#elige-p:empty{display:none}
 #tablas{grid-template-columns:repeat(2,minmax(0,1fr))}
 #tablas i{width:100%;height:52px;border-radius:8px}
 #tablas label{padding:8px;font-size:17px}
@@ -220,3 +227,12 @@ h3{font-size:18px;line-height:1.2;font-weight:700}
   #mas{display:none}
 }
 @media(prefers-reduced-motion:reduce){#voz{transition:none}.senala{animation:none}}
+/* elegir tubos: «Listo», siempre a la vista. Tumbado y bajo, a lo ancho, para que casi no haya que deslizar */
+#elige{padding-bottom:0}
+#elige .pie{position:sticky;bottom:0;margin-top:8px;padding:10px 0 16px;background:var(--mesa)}
+@media(min-aspect-ratio:1/1) and (max-height:620px) and (min-width:760px){
+  #elige{width:720px}
+  #elige fieldset{margin-top:10px}
+  #colores{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #cajatubos{grid-template-columns:repeat(7,minmax(0,1fr))}
+}
