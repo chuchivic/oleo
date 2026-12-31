@@ -5,6 +5,7 @@ window.Cuadro = (() => {
 const { Superficie, lim } = Pintura;
 const L = 64, B = 8, C = 9, TOPE = 80e6;   // memoria máxima para deshacer, en bytes
 const ANCHO = { k: C, h: 1, hs: 1, sec: B, bajo: B, fresco: 1 };
+const MOJADO = ['h', 'k', 'fresco', 'sec', 'hs'];
 const TIC = 500;                           // reloj de la aguada, en milisegundos
 
 /* ---- almacén ---- */
@@ -61,7 +62,9 @@ return class Cuadro {
     this.frescas = new Set();   // losas con aguada sin secar
     this.magro = false;         // ¿la pincelada de ahora lleva trementina?
     /* bajo: el fondo sin las aguadas, que es hasta donde puede limpiar el trapo */
-    if (o.aguada) { this.S.fresco = new Uint16Array(W * H); this.S.bajo = this.S.sec.slice(); }
+    if (o.aguada) { this.S.fresco = new Uint16Array(W * H); this.S.bajo = this.S.sec.slice(); this.S.gotas = []; }
+    /* la paleta no seca: solo recuerda dónde hay trementina, mientras se evapora */
+    if (o.mezclas) { this.S.fresco = new Uint16Array(W * H); this.S.moja2 = new Float32Array(W * H); }
     this.pinta = this.campos = o.aguada ? ['h', 'k', 'fresco'] : ['h', 'k'];
     this.S.antes = (x0, y0, x1, y1) => this.antes(x0, y0, x1, y1);
   }
@@ -100,14 +103,16 @@ return class Cuadro {
     for (let y = f(y0); y <= f(y1); y++) for (let x = c(x0); x <= c(x1); x++) {
       const i = y * this.cols + x;
       this.sucias.add(i);
-      if (this.abierto && !this.abierto.has(i)) this.abierto.set(i, this.copia(i, this.campos));
-      if (this.magro) this.frescas.add(i);
+      /* un chorreón que baja con el lápiz ya levantado es de la última pincelada */
+      const m = this.abierto || this.chorrea && this.historia.at(-1);
+      if (m && !m.has(i)) m.set(i, this.copia(i, this.abierto ? this.campos : MOJADO));
+      if (this.magro || this.chorrea) this.frescas.add(i);
     }
   }
 
   /* ---- deshacer ---- */
-  /* magro: con trementina · frota: con el trapo, que también cambia el fondo */
-  empieza(magro = false, frota = false) { this.magro = magro; this.campos = frota ? [...this.pinta, 'sec', 'hs'] : this.pinta; this.S.reloj = this.ahora(); this.abierto = new Map(); }
+  /* magro: con trementina · frota: con el trapo. Los dos cambian también el fondo */
+  empieza(magro = false, frota = false) { this.magro = magro; this.campos = frota || magro && this.S.bajo ? MOJADO : this.pinta; this.S.reloj = this.ahora(); this.abierto = new Map(); }
   acaba() {
     const m = this.abierto;
     this.abierto = null;
@@ -127,6 +132,7 @@ return class Cuadro {
   /* seca la aguada que lleve al menos `edad` milisegundos. Si se acaba el tiempo (ms), devuelve true y sigue en la próxima llamada.
      El secado se apunta en la última pincelada: al deshacerla, vuelve también lo que se secó después */
   orea(edad = 0, tiempo = 1e9) {
+    if (!edad && !this.abierto) this.para();
     if (this.abierto || !this.frescas.size) return;
     const S = this.S, { fresco, h, hs } = S, t = this.ahora(), fin = performance.now() + tiempo, m = this.historia.at(-1);
     const pasa = p => fresco[p] && ((t - fresco[p] + 65535) % 65535) * TIC >= edad;
@@ -150,8 +156,20 @@ return class Cuadro {
     if (toco && m) this.pesa(m);
     return falta;
   }
+  /* ---- chorreones: bajan solos, también con el lápiz levantado. Devuelve si siguen ---- */
+  corre(ms) {
+    if (!this.S.gotas?.length) return false;
+    const m = this.historia.at(-1), n = m?.size;
+    this.S.reloj = this.ahora(); this.chorrea = true;
+    const sigue = this.S.escurre(ms);
+    this.chorrea = false;
+    if (!this.abierto && m && m.size !== n) this.pesa(m);
+    return sigue;
+  }
+  para() { if (this.S.gotas) this.S.gotas.length = 0; }
   /* se arrepiente de la pincelada que está a medias */
   anula() {
+    this.para();
     const m = this.abierto;
     this.abierto = null;
     if (m) for (const [i, r] of m) this.repone(i, r);
@@ -164,6 +182,7 @@ return class Cuadro {
     this.acaba();
   }
   deshace() {
+    this.para();
     const m = this.historia.pop();
     if (!m) return false;
     for (const [i, r] of m) this.repone(i, r);

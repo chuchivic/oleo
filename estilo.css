@@ -99,13 +99,22 @@ main{height:100dvh;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1
 #barra #manojo [aria-pressed=true]{background:var(--t);color:var(--mesa);box-shadow:none}
 #barra #manojo svg{width:44px;height:46px;stroke-width:1.6}
 #manojo .cabeza{fill:var(--c);vector-effect:non-scaling-stroke}
+#barra #manojo button{position:relative}
+#manojo .mojado::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:0 50% 50% 50%;rotate:45deg;background:#d9c98a;box-shadow:0 0 0 1.5px #211f1d}
 #manojo .virola{fill:#a8a39a;stroke:none}
 #manojo .mango{fill:#a8703a;stroke:none}
 #tabla{position:relative;margin:auto}
 #orilla{position:absolute;right:8px;bottom:8px;display:flex;gap:8px;pointer-events:none}
 #orilla button{background:#211f1dd9;pointer-events:auto}
 #orilla button:hover{background:#211f1d}
-#orilla button[aria-pressed=true]{background:var(--t);color:var(--mesa)}
+/* el cuenco: la raya de abajo es la trementina que lleva el pincel */
+#orilla{align-items:flex-end}
+#trementina{position:relative;display:grid;justify-items:center;padding:6px 12px 10px;line-height:1.1;overflow:hidden;touch-action:none;-webkit-touch-callout:none}
+#trementina svg{width:44px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.liquido{fill:#d9c98a59;stroke:none}
+#trementina ellipse{stroke:currentColor}
+#trementina::after{content:"";position:absolute;left:0;bottom:0;width:var(--w,0%);height:5px;background:#d9c98a}
+#ayuda svg[viewBox="0 0 44 26"]{width:40px}
 #orilla button:disabled{opacity:1;color:#f3ede270}
 /* los montones se tocan en el lienzo; estos botones son para el teclado y los lectores de pantalla */
 #tubos{position:absolute;inset:0;pointer-events:none}

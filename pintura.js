@@ -14,7 +14,11 @@
    - cuerpo: cuánto se marca el relieve al iluminarlo. En la paleta, menos, para ver bien el color.
    - pasta: cuánta pintura carga el pincel (1 a 4). Con más, deja más cuerpo y dura lo mismo.
    - incl: cuánto se tumba el lápiz (0 de pie, 1 tumbado; null si no hay lápiz). Tumbado, el pincel apoya la panza y abre más.
-   - agua: el pincel va con trementina. Deja una aguada fina, sin relieve, y apunta en fresco cuándo se dio cada punto.
+   - agua: cuánta trementina lleva el pincel (0 a 1). Con ella la pintura se aclara hasta quedar en aguada, sin relieve; se gasta con la
+     pintura, así que la mezcla no se espesa sola. Sobre pintura fresca disuelve y levanta; sobre una aguada que ya agarra, aclara hasta bajo.
+     Apunta en fresco cuándo se dio cada punto.
+   - moja2: solo en la paleta; cuánta trementina hay en cada punto de las mezclas, que el pincel puede coger de ahí.
+   - gotas: opcional; los chorreones que bajan por el lienzo. Con el pincel empapado salen solos y escurre() los mueve.
    - fresco: opcional; por cada punto, el instante (reloj) de la aguada que aún no ha secado. Cuadro se encarga de secarla.
    - formas de pincel: new Pincel('plano' | 'redondo' | 'abanico'). Sin forma, la lengua de gato de siempre. */
 {
@@ -141,6 +145,23 @@ class Superficie{
   raspa(f=.05){for(let i=0;i<this.h.length;i++)this.h[i]*=f*(.5+1.6*(1-TR[((i/this.W|0)&255)*256+(i%this.W&255)]));this.sucio(0,0,this.W,this.H)}
   /* limpiar con un trapo el hueco de una forma: dentro(x,y) */
   reserva(dentro,x0,y0,x1,y1){for(let y=y0|0;y<y1;y++)for(let x=x0|0;x<x1;x++)if(dentro(x,y))this.h[y*this.W+x]*=.03;this.sucio(x0,y0,x1,y1)}
+  /* los chorreones: bajan t milisegundos, dejan un reguero fino y acaban en una gota. Devuelve si queda alguno */
+  escurre(t){const{W,H,h,k,fresco:fr}=this;
+    for(const g of this.gotas){
+      g.pausa-=t;if(g.pausa>0)continue;
+      let n=g.resto+t*g.v*(.25+.75*g.queda/g.largo);g.resto=n%1;n=Math.min(n|0,40);if(!n)continue;
+      const ancho=g.r+3,y0=g.y;this.antes?.(g.x-ancho-4,y0-2,g.x+ancho+4,y0+n+ancho+2);
+      for(;n-->0&&g.queda>0;){g.y++;g.queda--;if(g.y>=H-2){g.queda=0;break}
+        g.x+=(TR[(g.y&255)*256+(g.x&255)]-.5)*.22+Math.sin(g.y*.05+g.f)*.07;
+        const R=g.r*1.3,fin=g.queda<R*2,r=fin?Math.max(g.r*.8*(g.queda>R),R*Math.sqrt(Math.max(.02,1-(g.queda/R-1)**2))):g.r*(.8+.2*Math.sin(g.y*.031+g.f)),alto=.0115*g.L*(fin?1.5:Math.min(1,(g.largo-g.queda)/12));
+        for(let X=Math.max(1,Math.ceil(g.x-r));X<=Math.min(W-2,g.x+r);X++){const j=g.y*W+X,J=j*C,u=(X-g.x)/r,q=(1-u*u)*(.7+.6*(1-TR[(g.y&255)*256+(X&255)]));
+          if(h[j]>.02)for(let b=0;b<C;b++)g.k[b]+=(k[J+b]-g.k[b])*.004;      // disuelve un poco la pintura que cruza
+          const pon=h[j]<.05?Math.max(0,alto*q-h[j]*.45):alto*q*.15;if(pon<2e-5)continue;
+          const m=pon/(pon+Math.min(h[j],.34)*.55+1e-5);for(let b=0;b<C;b++)k[J+b]+=(g.k[b]-k[J+b])*m;
+          h[j]+=pon;if(fr&&h[j]<.06)fr[j]=this.reloj}}
+      if(Math.random()<.012)g.pausa=80+Math.random()*500;                    // se para, se carga y sigue
+      this.sucio(g.x-ancho-4,y0-2,g.x+ancho+4,g.y+3)}
+    this.gotas=this.gotas.filter(g=>g.queda>0);return this.gotas.length>0}
   limpia(){this.h.fill(0);this.sucio(0,0,this.W,this.H)}
 }
 
@@ -160,18 +181,20 @@ const FORMAS={
 class Pincel{
   constructor(forma){this.forma=FORMAS[forma]||null;const r=azar(5);this.o=new Float32Array(N);this.v=new Float32Array(N);this.z=new Float32Array(N);this.L=new Float32Array(N);this.q=new Float32Array(N*C).fill(.05);this.f=new Float32Array(N);
     for(let i=0;i<N;i++){this.o[i]=lim(((i*.61803)%1)*2-1+(r()-.5)*.03,-1,1);this.v[i]=(r()*2-1)*Math.sqrt(1-this.o[i]**2*.8);this.z[i]=r();this.f[i]=r()*6.28;if(this.forma){const[a,b,c]=this.forma.cerdas(i,r);this.o[i]=a;this.v[i]=b;if(c!=null)this.f[i]=c}}
-    this.R=22;this.suelta=null;this.pasta=1;this.salto=2.2;this.incl=null;this.agua=false}
+    this.R=22;this.suelta=null;this.pasta=1;this.salto=2.2;this.incl=null;this.agua=0;this.colmo=0}
   /* para arrepentirse de una pincelada */
-  estado(){return[this.L.slice(),this.q.slice(),this.pasta]}
-  vuelve(s){this.S=null;this.L.set(s[0]);this.q.set(s[1]);this.pasta=s[2]}
+  estado(){return[this.L.slice(),this.q.slice(),this.pasta,this.agua]}
+  vuelve(s){this.S=null;this.L.set(s[0]);this.q.set(s[1]);this.pasta=s[2];this.agua=s[3]||0}
+  /* cuánto de aguada tiene lo que suelta: 0, pintura del tubo; 1, trementina teñida */
+  get magra(){const w=this.agua;return w<.02?0:lim(1.25*w/(w+.3*Math.min(1,this.carga)*Math.sqrt(this.pasta)),0,1)}
   get carga(){let s=0;for(const l of this.L)s+=l;return s/N}
   color(){const k=new Float32Array(C);for(let i=0;i<N;i++)for(let b=0;b<C;b++)k[b]+=this.q[i*C+b]/N;return k}
   /* una pizca: añade t partes de pintura al pincel ya cargado */
   pizca(q,t){for(let i=0;i<N;i++){this.L[i]=Math.max(this.L[i],.75);for(let b=0;b<C;b++)this.q[i*C+b]=mez(this.q[i*C+b],q[b],t)}}
   moja(q,carga=1,resto=.003){for(let i=0;i<N;i++){this.L[i]=carga*(.62+.55*this.z[(i*37)%N]);for(let b=0;b<C;b++)this.q[i*C+b]=mez(q[b],this.q[i*C+b],resto)}}
-  trapo(){this.pasta=1;for(let i=0;i<N;i++){this.L[i]*=.02}}
+  trapo(){this.pasta=1;this.agua=0;for(let i=0;i<N;i++){this.L[i]*=.02}}
   /* R en puntos de la superficie; pelo: una cerda que se escapa */
-  baja(S,x,y,p,R=this.R,pelo=0){this.S=S;this.r=R;if(this.a!=null)this.ult=this.a;this.a=null;this.x=this.mx=x;this.y=this.my=y;this.p=p;this.resto=0;this.d=0;this.ux=this.uy=null;this.pelo=pelo;if(!this.forma)this.paso(x,y,p*.8)}
+  baja(S,x,y,p,R=this.R,pelo=0){this.S=S;this.r=R;if(this.a!=null)this.ult=this.a;this.a=null;this.x=this.mx=x;this.y=this.my=y;this.p=p;this.resto=0;this.d=this.dw=0;this.ux=this.uy=null;this.pelo=pelo;if(!this.forma)this.paso(x,y,p*.8)}
   mueve(x,y,p){/* con forma, espera a saber hacia dónde va: así entra ya bien puesto */
     if(this.forma&&this.a==null&&Math.hypot(x-this.x,y-this.y)<Math.max(2,this.r*.14)){this.p=Math.max(this.p,p);return}
     const nx=mez(this.x,x,.7),ny=mez(this.y,y,.7);if(Math.hypot(nx-this.x,ny-this.y)<.4)return;
@@ -188,24 +211,41 @@ class Pincel{
       this.ux=x;this.uy=y}
     this.resto=l-(s-e)}
   paso(x,y,p,f1=1){const s1=mez(1,f1,.75);const S=this.S,{W,H,k,h,zona:Z}=S,{o,v,z,L,q,f}=this,a=this.a??-.6,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx;
-    const I=this.incl||0,pa=1+(this.pasta-1)*1.6,F=this.forma,lar=F?F.lar+(1-F.lar)*.3*I:.34+.3*I,R=F?this.r*F.ancho(F.punta?p*lim(.25+this.d/(this.r*1.8),0,1):p)*(1+F.tumba*I):this.r*(.5+.62*p)*(1+.7*I),deja=F?F.deja:1,toca=F?F.toca:0,salta=F&&F.salta||0,ds=this.d/this.r,n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,A=this.agua,fr=A?S.fresco:null,ya=S.reloj,rt=(S.trama>0?1:.08)*(A?.55:1);
+    const I=this.incl||0,pa=1+(this.pasta-1)*1.6,F=this.forma,lar=F?F.lar+(1-F.lar)*.3*I:.34+.3*I,R=F?this.r*F.ancho(F.punta?p*lim(.25+this.d/(this.r*1.8),0,1):p)*(1+F.tumba*I):this.r*(.5+.62*p)*(1+.7*I),deja=F?F.deja:1,toca=F?F.toca:0,salta=F&&F.salta||0,ds=this.d/this.r,n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,fr=S.fresco,ya=S.reloj||1,mj=S.moja2,A=this.magra*(mj?.7:1),es=(1-A)**2,rt=(S.trama>0?1:.08)*(1-.45*A),sec=A&&S.bajo?S.sec:null,bajo=S.bajo;
+    /* lo recorrido desde el último paso, en radios: gasta trementina y pintura a la vez */
+    const an=lim((this.d-this.dw)/this.r,0,.5),va=A&&!mj?1-an*(.003+.0045*this.agua)/Math.max(this.agua,.02):1;this.dw=this.d;let hm=0,sm=0;
     if(S.antes){const m=R*((this.pelo?1.7:F?1.35:1.2)+I)+rk*2+4;S.antes(x-m,y-m,x+m,y+m)}
     for(let i=0;i<n;i++){
       const w=o[i]+Math.sin(this.d*.012+f[i])*.035,bx=x+nx*w*R+tx*v[i]*R*lar,by=y+ny*w*R+ty*v[i]*R*lar;
-      const gr=pa>1?lim(1+(pa-1)*.32*(z[(i*53)%N]*2-1.1),.12,3):1;const l=L[i],llega=l*1.9+p*.95-.62-z[i]*.42+toca+(salta?salta*(Math.sin(ds*.55+f[i]*1.7)+Math.sin(ds*.21+f[i]*3.1))*.5:0),borde=Math.abs(w)>.84?1.45:1;let pone=0,coge=0;
+      const gr=pa>1?lim(1+(pa-1)*.32*(z[(i*53)%N]*2-1.1),.12,3):1;const l=L[i],llega=l*1.9+p*.95-.62-z[i]*.42+toca+A*.4*(1-Math.min(1,l))+(salta?salta*(Math.sin(ds*.55+f[i]*1.7)+Math.sin(ds*.21+f[i]*3.1))*.5:0),borde=Math.abs(w)>.84?1.45:1;let pone=0,coge=0;
       const x0=Math.max(1,Math.ceil(bx-rk)),x1=Math.min(W-2,Math.floor(bx+rk)),y0=Math.max(1,Math.ceil(by-rk)),y1=Math.min(H-2,Math.floor(by+rk)),qi=i*C;
       for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){const D=((X-bx)**2+(Y-by)**2)/rr;if(D>=1)continue;
         const j=Y*W+X;if(Z&&!Z[j])continue;const hj=h[j],c=lim((llega+(TR[(Y&255)*256+(X&255)]-.5)*1.5*rt+Math.min(hj,.5)*(.7+1.1*Math.max(0,.5-l)))*2.2,0,1)*(1-D);if(c<=.01)continue;
-        const saca=hj*c*.13*s1,q0=hj-saca,J=j*C;let mete=l*c*.125*borde*s1*pa*gr*deja,gasta=mete;
-        /* con trementina la pintura es un velo que se mete en los poros; si pisa pintura gorda, la disuelve y la corre */
-        if(A){const tope=.024*(.25+.75*Math.min(1,l))*(1.45-1.1*TR[(Y&255)*256+(X&255)]);gasta=l*c*.013*s1*deja;mete=l*c*.008*s1*deja*Math.max(0,1-hj/tope)+saca*.8;gasta+=saca*.8;if(fr&&q0+mete<.06)fr[j]=ya}
+        const saca=hj*Math.min(.6,c*.13*s1*(1+2.4*A)),q0=hj-saca,J=j*C;let mete=l*c*.125*borde*s1*pa*gr*deja,gasta=mete;
+        /* con trementina la pintura es un velo que se mete en los poros. Si pisa pintura fresca, la disuelve: limpio, el pincel se la lleva; cargado, la corre */
+        if(A){const tope=.024*(.25+.75*Math.min(1,l))*(1.45-1.1*TR[(Y&255)*256+(X&255)]),corre=saca*A*Math.min(.85,l*.95);
+          mete=mete*es+l*c*.008*s1*deja*A*Math.max(0,1-hj/tope)+corre;gasta=gasta*es+l*c*.004*s1*deja*A+corre;
+          if(mj){if(hj>.004){const m=mj[j]*Math.exp(-((ya-fr[j]+65535)%65535)/80);hm+=c*m;sm+=c;mj[j]=m+(this.agua-m)*c*.12}else mj[j]=this.agua;fr[j]=ya}
+          else if(fr&&q0+mete<.06)fr[j]=ya;
+          /* la aguada que ya agarra, pero no se ha fijado con Secar, se vuelve a soltar */
+          if(sec){const s=j*B;if(sec[s]!==bajo[s]||sec[s+3]!==bajo[s+3]||sec[s+6]!==bajo[s+6]){const t=c*A*.075*s1*(1.15-Math.min(1,l));
+            for(let b=0;b<B;b++){const g=bajo[s+b]-sec[s+b];if(g){const R=lim((sec[s+b]/255)**2,.01,.99),K=(1-R)*(1-R)/(2*R)*.4;q[qi+b]+=(K-q[qi+b])*t*.05/(l+.05);sec[s+b]=Math.floor(sec[s+b]+g*t+Math.random())}}
+            q[qi+B]+=(.4-q[qi+B])*t*.05/(l+.05);coge+=t*.006}}}
+        else if(mj){if(hj>.004){hm+=c*mj[j]*Math.exp(-((ya-fr[j]+65535)%65535)/80);sm+=c}}
+        else if(fr&&fr[j]&&q0+mete>.03)fr[j]=0;      // pintura con cuerpo encima: ya no es aguada
         if(saca>1e-5){const t=saca/(saca+l*PUNTA*.25*pa+.3);for(let b=0;b<C;b++)q[qi+b]+=(k[J+b]-q[qi+b])*t}
         if(mete>1e-6){const t=mete/(mete+Math.min(q0,.34)*.55+1e-5);for(let b=0;b<C;b++)k[J+b]+=(q[qi+b]-k[J+b])*t}
         h[j]=q0+mete;pone+=gasta;coge+=saca}
-      L[i]=lim(l+(coge-pone)/(CAP*pa)*(n/60),0,1.3);
+      L[i]=lim(l*va+(coge-pone)/(CAP*pa)*(n/60),0,1.3);
       /* la cerda abre surco: aparta un poco de pintura hacia fuera */
       const cx=Math.round(bx),cy=Math.round(by);if(cx>3&&cy>3&&cx<W-4&&cy<H-4){const s=w>0?1:-1,g=rk*1.3+1,j=cy*W+cx,m=Math.round(cy+ny*s*g)*W+Math.round(cx+nx*s*g),u=h[j]*.055*p*borde*f1;
         if(m>=0&&m<h.length&&u>1e-4&&!(Z&&!(Z[m]&&Z[j]))){const t=u/(u+h[m]+1e-5);for(let b=0;b<C;b++)k[m*C+b]+=(k[j*C+b]-k[m*C+b])*t;h[j]-=u;h[m]+=u}}}
+    if(mj){if(sm)this.agua=lim(this.agua+(hm/sm-this.agua)*Math.min(.03,an*.4),0,1)}
+    else if(A){this.agua*=va;if(this.agua<.02)this.agua=0;
+      /* empapado, lo que sobra se junta y escurre */
+      if(S.gotas&&this.agua>.72&&S.gotas.length<24){this.colmo+=an*(this.agua-.72)*2.1*Math.min(1,this.r/24)*(.5+p);
+        if(this.colmo>1){this.colmo=-Math.random()*.9;const u=(Math.abs(ny)>.4?Math.sign(ny)*(.55+.4*Math.random()):Math.random()*1.6-.8)*R,g=Math.random();
+          S.gotas.push({x:x+nx*u,y:Math.round(y+ny*u),r:lim(this.r*.12,2.2,6.5)*(.75+.5*g),largo:0,queda:Math.round((.12+.5*g*g)*H*(.4+2*(this.agua-.72))),v:.09+.12*Math.random(),f:g*9,pausa:120+Math.random()*500,resto:0,L:.35+.65*Math.min(1,this.carga),k:this.color()});const z=S.gotas.at(-1);z.largo=z.queda}}}
     let E=R*((F?1.35:1.15)+I)+rk+4;
     if(this.pelo&&this.d>this.r&&this.d<this.r*9){const w=this.pelo*(1.25+.22*Math.sin(this.d*.03)),X=Math.round(x+nx*w*R),Y=Math.round(y+ny*w*R);E=R*1.6+6;
       for(const[i,j]of[[0,0],[1,0],[0,1]]){const m=(Y+j)*W+X+i;if(!(Z&&!Z[m])&&X>1&&Y>1&&X<W-2&&Y<H-2){const u=.07*Math.min(1,this.carga*2),t=u/(u+h[m]*.3+1e-5);for(let b=0;b<C;b++)k[m*C+b]+=(q[b]-k[m*C+b])*t;h[m]+=u}}}
