@@ -210,7 +210,8 @@ class Pincel{
       const m=Math.min(12,Math.ceil(Math.abs(g)*this.r/1.6)||1);for(let i=1;i<=m;i++){this.a+=g/m;this.d+=e/m;this.paso(mez(X,x,i/m),mez(Y,y,i/m),p,1/m)}
       this.ux=x;this.uy=y}
     this.resto=l-(s-e)}
-  paso(x,y,p,f1=1){const s1=mez(1,f1,.75);const S=this.S,{W,H,k,h,zona:Z}=S,{o,v,z,L,q,f}=this,a=this.a??-.6,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx;
+  paso(x,y,p,f1=1){/* un pincel gordo pisa muchos más puntos: carga más pintura en proporción. Sin esto se vacía y se ensucia antes de mezclar */
+    const s1=mez(1,f1,.75),cabe=Math.max(1,this.r/21)**2.3;const S=this.S,{W,H,k,h,zona:Z}=S,{o,v,z,L,q,f}=this,a=this.a??-.6,tx=Math.cos(a),ty=Math.sin(a),nx=-ty,ny=tx;
     const I=this.incl||0,pa=1+(this.pasta-1)*1.6,F=this.forma,lar=F?F.lar+(1-F.lar)*.3*I:.34+.3*I,R=F?this.r*F.ancho(F.punta?p*lim(.25+this.d/(this.r*1.8),0,1):p)*(1+F.tumba*I):this.r*(.5+.62*p)*(1+.7*I),deja=F?F.deja:1,toca=F?F.toca:0,salta=F&&F.salta||0,ds=this.d/this.r,n=Math.round(lim(this.r*2.4,20,N)),rk=Math.max(1.15,R*2/n*1.55),rr=rk*rk,fr=S.fresco,ya=S.reloj||1,mj=S.moja2,A=this.magra*(mj?.7:1),es=(1-A)**2,rt=(S.trama>0?1:.08)*(1-.45*A),sec=A&&S.bajo?S.sec:null,bajo=S.bajo;
     /* lo recorrido desde el último paso, en radios: gasta trementina y pintura a la vez */
     const an=lim((this.d-this.dw)/this.r,0,.5),va=A&&!mj?1-an*(.003+.0045*this.agua)/Math.max(this.agua,.02):1;this.dw=this.d;let hm=0,sm=0;
@@ -233,10 +234,10 @@ class Pincel{
             q[qi+B]+=(.4-q[qi+B])*t*.05/(l+.05);coge+=t*.006}}}
         else if(mj){if(hj>.004){hm+=c*mj[j]*Math.exp(-((ya-fr[j]+65535)%65535)/80);sm+=c}}
         else if(fr&&fr[j]&&q0+mete>.03)fr[j]=0;      // pintura con cuerpo encima: ya no es aguada
-        if(saca>1e-5){const t=saca/(saca+l*PUNTA*.25*pa+.3);for(let b=0;b<C;b++)q[qi+b]+=(k[J+b]-q[qi+b])*t}
+        if(saca>1e-5){const t=saca/(saca+(l*PUNTA*.25*pa+.3)*cabe**.75);for(let b=0;b<C;b++)q[qi+b]+=(k[J+b]-q[qi+b])*t}
         if(mete>1e-6){const t=mete/(mete+Math.min(q0,.34)*.55+1e-5);for(let b=0;b<C;b++)k[J+b]+=(q[qi+b]-k[J+b])*t}
         h[j]=q0+mete;pone+=gasta;coge+=saca}
-      L[i]=lim(l*va+(coge-pone)/(CAP*pa)*(n/60),0,1.3);
+      L[i]=lim(l*va+(coge-pone)/(CAP*pa*(coge>pone?1:cabe))*(n/60),0,1.3);
       /* la cerda abre surco: aparta un poco de pintura hacia fuera */
       const cx=Math.round(bx),cy=Math.round(by);if(cx>3&&cy>3&&cx<W-4&&cy<H-4){const s=w>0?1:-1,g=rk*1.3+1,j=cy*W+cx,m=Math.round(cy+ny*s*g)*W+Math.round(cx+nx*s*g),u=h[j]*.055*p*borde*f1;
         if(m>=0&&m<h.length&&u>1e-4&&!(Z&&!(Z[m]&&Z[j]))){const t=u/(u+h[m]+1e-5);for(let b=0;b<C;b++)k[m*C+b]+=(k[j*C+b]-k[m*C+b])*t;h[j]-=u;h[m]+=u}}}
