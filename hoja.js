@@ -18,7 +18,7 @@ const ruido = (x, y) => {
 class Hoja extends Pincel {
   constructor(tipo) {
     super();
-    Object.assign(this, { tipo, salto: .9, golpea: true, m: new Float32Array(T), c: new Float32Array(T * C).fill(.05), g: new Float32Array(T), alza: new Float32Array(T), toca: new Uint8Array(T).fill(1), hilo: new Float32Array(T).fill(1), f: [0, 0, 0], r2: azar(Date.now()) });
+    Object.assign(this, { tipo, fija: tipo === 'espatula', a: tipo === 'espatula' ? 0 : null, canto: 0, salto: .9, golpea: true, m: new Float32Array(T), c: new Float32Array(T * C).fill(.05), g: new Float32Array(T), alza: new Float32Array(T), toca: new Uint8Array(T).fill(1), hilo: new Float32Array(T).fill(1), f: [0, 0, 0], r2: azar(Date.now()) });
   }
   /* ---- pintura que lleva ---- */
   get carga() { let s = 0; for (const v of this.m) s += v; return s / T / (DOSIS * (this.pasta || 1)); }
@@ -33,6 +33,9 @@ class Hoja extends Pincel {
   vuelve(s) { this.S = null; this.m.set(s[0]); this.c.set(s[1]); this.pasta = s[2]; }
 
   /* ---- movimiento: lo hereda del pincel ---- */
+  /* fija: la espátula se queda como se pone (a: 0, filo vertical). De través barre; a lo largo del filo (canto, 0 a 1) traza una línea.
+     Las cuñas siguen al trazo. */
+  gira(g) { this.a = (this.a + g) % Math.PI; }
   baja(S, x, y, p, R) {
     const r = this.r2;
     this.f = [r() * 6.3, r() * 6.3, r() * 6.3];
@@ -42,7 +45,7 @@ class Hoja extends Pincel {
     if (this.tipo === 'peine') for (let j = 0; j < T; j++) this.toca[j] = (j + 3) % 11 < 6 ? 1 : 0;
     /* la mellada tiene los dientes rotos de otra manera en cada pasada */
     if (this.tipo === 'mellada') for (let j = 0, d = 1; j < T; d ^= 1) for (let n = d ? 2 + r() * r() * 26 : 1 + r() * 7; n > 0 && j < T; n--) this.toca[j++] = d;
-    Object.assign(this, { S, r: R, a: null, x, y, mx: x, my: y, p, resto: 0, d: 0, ux: null, uy: null, pelo: 0 });
+    Object.assign(this, { S, r: R, a: this.fija ? this.a : null, canto: 0, x, y, mx: x, my: y, p, resto: 0, d: 0, ux: null, uy: null, pelo: 0 });
   }
   sube() {
     const S = this.S;
@@ -54,7 +57,7 @@ class Hoja extends Pincel {
   mezcla(k, i, q, j, t) { for (let b = 0; b < C; b++) k[i + b] += (q[j + b] - k[i + b]) * t; }
 
   paso(x, y, p, f1 = 1) {
-    const S = this.S, { W, H, k, h, zona: Z } = S, { m, c, g, alza, toca, hilo, f, r: R, d } = this, esp = this.tipo === 'espatula';
+    const S = this.S, { W, H, k, h, zona: Z } = S, { m, c, g, alza, toca, hilo, f, r: R, d } = this, esp = this.tipo === 'espatula', canto = this.canto;
     const a = this.a ?? -.6, nx = -Math.sin(a), ny = Math.cos(a), w = Math.max(1, 2 * R / T), I = this.incl ?? .5, E = R + 6;
     S.antes?.(x - E, y - E, x + E, y + E);
     /* altura del filo sobre la tela: apretar y ponerlo de pie, raspa; tumbarlo y aflojar, deja pasta */
@@ -64,7 +67,7 @@ class Hoja extends Pincel {
       g[j] = toca[j] ? g0 * (1 + .45 * s) : -1;
       alza[j] = esp ? 0 : (s - .72) * 3.6;      // donde salta, solo roza los hilos altos
     }
-    const poro = S.trama > 0 ? (esp ? .04 : .09) : 0, X0 = Math.abs(nx) >= Math.abs(ny), n1 = X0 ? nx : ny, n2 = X0 ? ny : nx, c1 = X0 ? x : y, c2 = X0 ? y : x, L1 = X0 ? W : H, L2 = X0 ? H : W, an = .8 / Math.abs(n1), al = R * Math.abs(n1);
+    const poro = S.trama > 0 ? (esp ? .04 : .09) : 0, X0 = Math.abs(nx) >= Math.abs(ny), n1 = X0 ? nx : ny, n2 = X0 ? ny : nx, c1 = X0 ? x : y, c2 = X0 ? y : x, L1 = X0 ? W : H, L2 = X0 ? H : W, an = mez(.8, Math.max(1, R * .03) * (.6 + p), canto) / Math.abs(n1), al = R * Math.abs(n1);
     for (let i = Math.max(2, Math.ceil(c1 - al)); i <= Math.min(L1 - 3, c1 + al); i++) {
       const u = (i - c1) / n1, o = c2 + u * n2, j = lim((u / R + 1) / 2 * T | 0, 0, T - 1);
       if (g[j] < 0) continue;
@@ -86,6 +89,11 @@ class Hoja extends Pincel {
           h[q] = hq + s; m[j] -= s / w;
         }
       }
+    }
+    /* de canto trabaja la punta: la pintura corre por el filo hasta ella */
+    if (canto) {
+      let s = 0; for (const v of m) s += v; s /= T;
+      if (s > .01) { const q = this.color(); for (let j = 0; j < T; j++) { this.mezcla(c, j * C, q, 0, .06 * canto); m[j] += (s - m[j]) * .3 * canto; } }
     }
     /* lo que no cabe va hacia los lados y sale en cordón */
     const tope = esp ? DOSIS * 4.4 : 26;
@@ -112,7 +120,7 @@ class Hoja extends Pincel {
     for (let i = 0; i <= n; i++) {
       const u = i / n * 2 - 1, j = Math.min(T - 1, i / n * T | 0);
       if (!this.toca[j]) continue;
-      const z = Math.min(m[j] * .03, esp ? .5 * Math.sqrt(this.pasta) : .3) * (.6 + .4 * Math.sin(i * .3 + this.f[0]));
+      const z = Math.min(m[j] * .03, esp ? .5 * Math.sqrt(this.pasta) : .3) * (.6 + .4 * Math.sin(i * .3 + this.f[0])) * (1 - this.canto);
       for (let o = -1; o < 3; o++) this.deja(Math.round(x - ty * u * R + tx * o), Math.round(y + tx * u * R + ty * o), j, z * (o === 0 ? 1 : .5));
       m[j] = Math.max(0, m[j] - z * 2);
     }

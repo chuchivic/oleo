@@ -90,12 +90,14 @@ const TR=(()=>{const r=azar(11),a=new Float32Array(65536),v=Array.from({length:1
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=x>>2,j=y>>2,fx=Math.sin(((x&3)+.5)/4*Math.PI),fy=Math.sin(((y&3)+.5)/4*Math.PI);
     a[y*256+x]=lim(((i+j)&1?fx*(.75+.5*v[i]):fy*(.75+.5*w[j]))*.8+r()*.16,0,1)}return a})();
 
-const T8=new Uint8Array(B);
+const T8=new Uint8Array(B),LS=64,CUAD=Float32Array.from({length:256},(_,i)=>(i/255)**2);
 class Superficie{
   constructor(cv,W,H,o={}){Object.assign(this,{cv,W,H,trama:o.trama??.5,brillo:o.brillo??.5,cuerpo:o.cuerpo??1,luz:[-.62,-.5,.6]});
     this.k=new Float32Array(W*H*C);this.h=new Float32Array(W*H);this.hs=new Float32Array(W*H);this.alto=new Float32Array(W*H);this.zona=null;
     const F=Uint8Array.from({length:B},(_,b)=>Math.round(255*Math.sqrt(refl(o.fondo[b]/o.fondo[B]))));this.base=F;this.sec=new Uint8Array(W*H*B);for(let i=0;i<W*H;i++)this.sec.set(F,i*B);
     this.rgb=new Uint8Array(W*H*4);
+    /* lo que hay que volver a dibujar, por losas: así dos cosas lejanas no obligan a rehacer lo que hay entre medias */
+    this.lc=Math.ceil(W/LS);this.lr=new Int16Array(this.lc*Math.ceil(H/LS)*4);this.ls=[];
     this.gl=cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
     if(this.gl)this.prepara();else{this.c2=cv.getContext('2d');cv.width=W;cv.height=H}
     cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{this.prepara();this.sucio(0,0,W,H)});
@@ -110,34 +112,49 @@ class Superficie{
     tex(1,'A',g.CLAMP_TO_EDGE);g.texStorage2D(g.TEXTURE_2D,1,g.R16F,this.W,this.H);
     tex(2,'T',g.REPEAT);g.texImage2D(g.TEXTURE_2D,0,g.R16F,256,256,0,g.RED,g.FLOAT,TR);
     g.uniform2f(this.U('t'),this.W,this.H)}
-  sucio(x0,y0,x1,y1){const s=this.s;x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(this.W,Math.ceil(x1));y1=Math.min(this.H,Math.ceil(y1));if(x1<=x0||y1<=y0)return;
-    this.s=s?[Math.min(s[0],x0),Math.min(s[1],y0),Math.max(s[2],x1),Math.max(s[3],y1)]:[x0,y0,x1,y1]}
+  sucio(x0,y0,x1,y1){const{lc,lr,ls}=this;x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(this.W,Math.ceil(x1));y1=Math.min(this.H,Math.ceil(y1));if(!(x1>x0&&y1>y0))return;
+    for(let v=y0/LS|0;v*LS<y1;v++)for(let u=x0/LS|0;u*LS<x1;u++){const i=(v*lc+u)*4,a=Math.max(x0,u*LS),b=Math.max(y0,v*LS),c=Math.min(x1,u*LS+LS),d=Math.min(y1,v*LS+LS);
+      if(!lr[i+2]){ls.push(i);lr[i]=a;lr[i+1]=b;lr[i+2]=c;lr[i+3]=d}
+      else{if(a<lr[i])lr[i]=a;if(b<lr[i+1])lr[i+1]=b;if(c>lr[i+2])lr[i+2]=c;if(d>lr[i+3])lr[i+3]=d}}}
   mide(){const c=this.cv,d0=Math.min(devicePixelRatio||1,2),z=this.zoom||1,d=z>1?Math.max(d0,Math.min(d0*z,this.W*1.7/c.clientWidth)):d0,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(this.gl&&w&&(w!==this.cv.width||h!==this.cv.height)){this.cv.width=w;this.cv.height=h;this.rever=true}}
   /* capa de pintura de grosor h sobre el fondo seco (Kubelka-Munk con espesor) */
   capa(i,b){const g=this.sec[i*B+b]/255,Rg=g*g,h=this.h[i];if(h<=.002)return Rg;
     const S=this.k[i*C+B],q=this.k[i*C+b]/S,R=1+q-Math.sqrt(q*q+2*q),I=1/R,z=S*h*CUERPO*(I-R);if(z>7)return R;
     const E=Math.exp(-z),u=Rg-R,v=Rg-I;return(E*I*u-R*v)/(E*u-v)}
-  colorea(x0,y0,x1,y1){const{W,h,hs,alto,rgb}=this,[m0,m1,m2]=M;
-    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x,n=i*4;let r=0,v=0,a=0;
-      for(let b=0;b<B;b++){const R=this.capa(i,b);r+=m0[b]*R;v+=m1[b]*R;a+=m2[b]*R}
-      alto[i]=h[i]+hs[i];rgb[n]=GAMMA[lim(r,0,1)*4096|0];rgb[n+1]=GAMMA[lim(v,0,1)*4096|0];rgb[n+2]=GAMMA[lim(a,0,1)*4096|0];rgb[n+3]=255}}
+  /* lo mismo que capa(), con las ocho bandas seguidas: es lo que más se repite al pintar */
+  colorea(x0,y0,x1,y1){const{W,h,hs,alto,rgb,k,sec}=this,[m0,m1,m2]=M;
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x,n=i*4,hi=h[i],s=i*B;let r=0,v=0,a=0;
+      if(hi<=.002)for(let b=0;b<B;b++){const R=CUAD[sec[s+b]];r+=m0[b]*R;v+=m1[b]*R;a+=m2[b]*R}
+      else{const J=i*C,S=k[J+B],e=S*hi*CUERPO*2;
+        for(let b=0;b<B;b++){const q=k[J+b]/S,f=Math.sqrt(q*q+2*q),z=e*f;let R=1+q-f;
+          if(z<=7){const Rg=CUAD[sec[s+b]],I=1+q+f,E=Math.exp(-z),u=Rg-R,w=Rg-I;R=(E*I*u-R*w)/(E*u-w)}
+          r+=m0[b]*R;v+=m1[b]*R;a+=m2[b]*R}}
+      alto[i]=hi+hs[i];rgb[n]=GAMMA[lim(r,0,1)*4096|0];rgb[n+1]=GAMMA[lim(v,0,1)*4096|0];rgb[n+2]=GAMMA[lim(a,0,1)*4096|0];rgb[n+3]=255}}
   /* deja secar: lo pintado pasa a ser fondo */
   seca(relieve=.55){for(let i=0;i<this.h.length;i++)if(this.h[i]>.002)this.fija(i,this.hs[i]*.4+this.h[i]*relieve);this.sucio(0,0,this.W,this.H)}
   /* seca un solo punto; r: el relieve que queda */
   fija(i,r){for(let b=0;b<B;b++)T8[b]=Math.round(255*Math.sqrt(lim(this.capa(i,b),0,1)));this.sec.set(T8,i*B);this.hs[i]=r;this.h[i]=0}
   /* guarda y repone el estado entero, para tener varios cuadros en un mismo lienzo */
   saca(){const{k,h,hs,sec,zona}=this;return{k,h,hs,sec,zona}}
-  mete(e){Object.assign(this,e);this.s=null;this.sucio(0,0,this.W,this.H)}
+  mete(e){Object.assign(this,e);this.sucio(0,0,this.W,this.H)}
   nuevo(){const n=this.W*this.H,sec=new Uint8Array(n*B);for(let i=0;i<n;i++)sec.set(this.base,i*B);return{k:new Float32Array(n*C),h:new Float32Array(n),hs:new Float32Array(n),sec,zona:null}}
-  pinta(){if(!this.s&&!this.rever)return;const g=this.gl,s=this.s;
-    if(s){this.colorea(...s);this.s=null}this.rever=false;
-    if(!g){this.c2.putImageData(new ImageData(new Uint8ClampedArray(this.rgb.buffer),this.W,this.H),0,0);return}
-    if(s){const[x,y,X,Y]=s;g.pixelStorei(g.UNPACK_ROW_LENGTH,this.W);g.pixelStorei(g.UNPACK_SKIP_PIXELS,x);g.pixelStorei(g.UNPACK_SKIP_ROWS,y);
-      g.activeTexture(g.TEXTURE0);g.texSubImage2D(g.TEXTURE_2D,0,x,y,X-x,Y-y,g.RGBA,g.UNSIGNED_BYTE,this.rgb);
-      g.activeTexture(g.TEXTURE1);g.texSubImage2D(g.TEXTURE_2D,0,x,y,X-x,Y-y,g.RED,g.FLOAT,this.alto);
+  pinta(){const{gl:g,ls,lr,W,H,rever}=this;if(!ls.length&&!rever)return;
+    let l=[],X0=W,Y0=H,X1=0,Y1=0;
+    for(const i of ls){const q=[lr[i],lr[i+1],lr[i+2],lr[i+3]];lr[i+2]=0;this.colorea(...q);l.push(q);X0=Math.min(X0,q[0]);Y0=Math.min(Y0,q[1]);X1=Math.max(X1,q[2]);Y1=Math.max(Y1,q[3])}
+    ls.length=0;this.rever=false;
+    if(!g){this.c2.putImageData(new ImageData(new Uint8ClampedArray(this.rgb.buffer),W,H),0,0);return}
+    if(l.length>48)l=[[X0,Y0,X1,Y1]];
+    if(l.length){g.pixelStorei(g.UNPACK_ROW_LENGTH,W);
+      for(const[u,f,t,d]of[[g.TEXTURE0,g.RGBA,g.UNSIGNED_BYTE,this.rgb],[g.TEXTURE1,g.RED,g.FLOAT,this.alto]]){g.activeTexture(u);
+        for(const[x,y,X,Y]of l){g.pixelStorei(g.UNPACK_SKIP_PIXELS,x);g.pixelStorei(g.UNPACK_SKIP_ROWS,y);g.texSubImage2D(g.TEXTURE_2D,0,x,y,X-x,Y-y,f,t,d)}}
       for(const p of[g.UNPACK_ROW_LENGTH,g.UNPACK_SKIP_PIXELS,g.UNPACK_SKIP_ROWS])g.pixelStorei(p,0)}
-    g.viewport(0,0,this.cv.width,this.cv.height);const l=Math.hypot(...this.luz);g.uniform3f(this.U('L'),this.luz[0]/l,this.luz[1]/l,this.luz[2]/l);
-    g.uniform1f(this.U('trama'),this.trama);g.uniform1f(this.U('brillo'),this.brillo);g.uniform1f(this.U('cuerpo'),this.cuerpo);g.drawArrays(g.TRIANGLES,0,3)}
+    const w=this.cv.width,a=this.cv.height;g.viewport(0,0,w,a);const n=Math.hypot(...this.luz);g.uniform3f(this.U('L'),this.luz[0]/n,this.luz[1]/n,this.luz[2]/n);
+    g.uniform1f(this.U('trama'),this.trama);g.uniform1f(this.U('brillo'),this.brillo);g.uniform1f(this.U('cuerpo'),this.cuerpo);
+    if(rever){g.drawArrays(g.TRIANGLES,0,3);return}
+    /* solo se ilumina lo que ha cambiado, y un margen: la sombra de un relieve llega a doce puntos */
+    g.enable(g.SCISSOR_TEST);
+    for(const[x,y,X,Y]of l){const u=Math.max(0,Math.floor((x-12)*w/W)),v=Math.max(0,Math.floor((H-Y-12)*a/H));g.scissor(u,v,Math.min(w,Math.ceil((X+12)*w/W))-u,Math.min(a,Math.ceil((H-y+12)*a/H))-v);g.drawArrays(g.TRIANGLES,0,3)}
+    g.disable(g.SCISSOR_TEST)}
   /* un montón de pintura recién salido del tubo */
   monton(x,y,r,q,s=1){const R=azar(s*97),f=[R()*6,R()*6,R()*6];
     for(let j=Math.max(0,y-r*1.4|0);j<Math.min(this.H,y+r*1.4);j++)for(let i=Math.max(0,x-r*1.4|0);i<Math.min(this.W,x+r*1.4);i++){
@@ -205,12 +222,14 @@ class Pincel{
   sube(){if(this.S&&this.forma&&this.a==null)this.toque();else if(this.S&&this.d>2)this.tramo(this.mx,this.my,(this.mx+this.x)/2,(this.my+this.y)/2,this.x,this.y,this.p,this.p*.25);this.S=null}
   /* un toque sin arrastrar: deja su huella */
   toque(){this.a=this.ult??-1.57;this.d=this.r*2;const a=this.a;for(let i=0;i<8;i++){if(this.forma.punta)this.a=a+i*.8;this.paso(this.x,this.y,this.p*(.65+.05*i))}this.a=a}
-  tramo(ax,ay,cx,cy,bx,by,p0,p1){const l=Math.hypot(cx-ax,cy-ay)+Math.hypot(bx-cx,by-cy);if(!l)return;const e=lim(this.r*.07,Math.min(1,this.salto),this.salto);let s=e-this.resto;
+  tramo(ax,ay,cx,cy,bx,by,p0,p1){const l=Math.hypot(cx-ax,cy-ay)+Math.hypot(bx-cx,by-cy);if(!l)return;/* un pincel muy gordo avanza a pasos más largos, y en cada uno deja en proporción */
+    const e=lim(this.r*.07,Math.min(1,this.salto),this.salto===2.2?Math.max(2.2,this.r*.045):this.salto),f0=Math.max(1,e/Math.max(2.2,this.salto));let s=e-this.resto;
     for(;s<=l;s+=e){const t=s/l,u=1-t,a=Math.atan2(u*(cy-ay)+t*(by-cy),u*(cx-ax)+t*(bx-cx));
-      let g=0;if(this.a==null)this.a=a;else{const k=a-this.a;g=Math.atan2(Math.sin(k),Math.cos(k))*Math.min(1,e/(this.r*.6))}
+      let g=0;/* el pincel no tiene delante ni detrás: al volver sobre lo andado no da la vuelta, y de lado gira despacio, como en la mano */
+      if(this.a==null)this.a=a;else{const k=a-this.a,c=Math.cos(k);if(this.fija)this.canto=1-lim(Math.abs(c)/.4,0,1);else{const q=Math.atan(Math.tan(k));g=q*(.15+.85*c*c)*Math.min(1,e/(this.r*.6))}}
       const x=u*u*ax+2*u*t*cx+t*t*bx,y=u*u*ay+2*u*t*cy+t*t*by,p=mez(p0,p1,t),X=this.ux??x,Y=this.uy??y;
       /* si gira, pasos intermedios: la punta de fuera recorre más que el centro */
-      const m=Math.min(12,Math.ceil(Math.abs(g)*this.r/1.6)||1);for(let i=1;i<=m;i++){this.a+=g/m;this.d+=e/m;this.paso(mez(X,x,i/m),mez(Y,y,i/m),p,1/m)}
+      const m=Math.min(12,Math.ceil(Math.abs(g)*this.r/1.6)||1);for(let i=1;i<=m;i++){this.a+=g/m;this.d+=e/m;this.paso(mez(X,x,i/m),mez(Y,y,i/m),p,f0/m)}
       this.ux=x;this.uy=y}
     this.resto=l-(s-e)}
   paso(x,y,p,f1=1){/* un pincel gordo pisa muchos más puntos: carga más pintura en proporción. Sin esto se vacía y se ensucia antes de mezclar */
@@ -223,8 +242,8 @@ class Pincel{
       const w=o[i]+Math.sin(this.d*.012+f[i])*.035,bx=x+nx*w*R+tx*v[i]*R*lar,by=y+ny*w*R+ty*v[i]*R*lar;
       const gr=pa>1?lim(1+(pa-1)*.32*(z[(i*53)%N]*2-1.1),.12,3):1;const l=L[i],llega=l*1.9+p*.95-.62-z[i]*.42+toca+A*.4*(1-Math.min(1,l))+(salta?salta*(Math.sin(ds*.55+f[i]*1.7)+Math.sin(ds*.21+f[i]*3.1))*.5:0),borde=Math.abs(w)>.84?1.45:1;let pone=0,coge=0;
       const x0=Math.max(1,Math.ceil(bx-rk)),x1=Math.min(W-2,Math.floor(bx+rk)),y0=Math.max(1,Math.ceil(by-rk)),y1=Math.min(H-2,Math.floor(by+rk)),qi=i*C;
-      for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){const D=((X-bx)**2+(Y-by)**2)/rr;if(D>=1)continue;
-        const j=Y*W+X;if(Z&&!Z[j])continue;const hj=h[j],c=lim((llega+(TR[(Y&255)*256+(X&255)]-.5)*1.5*rt+Math.min(hj,.5)*(.7+1.1*Math.max(0,.5-l)))*2.2,0,1)*(1-D);if(c<=.01)continue;
+      for(let Y=y0;Y<=y1;Y++)for(let X=x0,dy=(Y-by)*(Y-by),ty0=(Y&255)*256;X<=x1;X++){const D=((X-bx)*(X-bx)+dy)/rr;if(D>=1)continue;
+        const j=Y*W+X;if(Z&&!Z[j])continue;const hj=h[j];if(llega+.75*rt+Math.min(hj,.5)*1.65<=0)continue;const c=lim((llega+(TR[ty0+(X&255)]-.5)*1.5*rt+Math.min(hj,.5)*(.7+1.1*Math.max(0,.5-l)))*2.2,0,1)*(1-D);if(c<=.01)continue;
         const saca=hj*Math.min(.6,c*.13*s1*(1+2.4*A)),q0=hj-saca,J=j*C;let mete=l*c*.125*borde*s1*pa*gr*deja,gasta=mete;
         /* con trementina la pintura es un velo que se mete en los poros. Si pisa pintura fresca, la disuelve: limpio, el pincel se la lleva; cargado, la corre */
         if(A){const tope=.024*(.25+.75*Math.min(1,l))*(1.45-1.1*TR[(Y&255)*256+(X&255)]),corre=saca*A*Math.min(.85,l*.95);

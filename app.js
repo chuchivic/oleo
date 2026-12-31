@@ -601,7 +601,13 @@ $('#sala').onclick = async e => {
 /* ---------- mandos ---------- */
 /* cada pincel tiene su grosor; la espátula, las cuñas y el trapo comparten otro */
 let tp = 0;
-$('#ancho').oninput = () => { if (esPincel()) { manojo[cual].ancho = +$('#ancho').value; dibuja(cual); guardaLuego(); } else recuerda('ancho', $('#ancho').value); { const a = $('#sitio').getBoundingClientRect(), b = $('#marco').getBoundingClientRect(); punta(alReves((a.left + a.width / 2 - b.left) / b.width) * lienzo.S.W, (a.top + a.height / 2 - b.top) / b.height * lienzo.S.H); } clearTimeout(tp); tp = setTimeout(punta, 700); };
+/* enseña un momento la huella en medio del lienzo */
+const enMedio = () => {
+  const a = $('#sitio').getBoundingClientRect(), b = $('#marco').getBoundingClientRect();
+  punta(alReves((a.left + a.width / 2 - b.left) / b.width) * lienzo.S.W, (a.top + a.height / 2 - b.top) / b.height * lienzo.S.H);
+  clearTimeout(tp); tp = setTimeout(punta, 900);
+};
+$('#ancho').oninput = () => { if (esPincel()) { manojo[cual].ancho = +$('#ancho').value; dibuja(cual); guardaLuego(); } else recuerda('ancho', $('#ancho').value); enMedio(); };
 /* este botón limpia el pincel; el trapo que frota el lienzo es un útil */
 $('#trapo').onclick = () => { pincel.trapo(); ultimo = null; mira(); Guia.revisa(); guardaLuego(); if (!esPincel() || !unaVez('enjuagar')) di(esPincel() ? 'Pincel limpio. Pásalo por la pintura fresca para fundirla.' : 'Limpia. Pásala por la pintura fresca.'); };
 /* trementina: al evaporarse, la aguada agarra y se puede pintar encima sin arrastrarla. Con trementina o el trapo aún se levanta, hasta «Secar» */
@@ -637,9 +643,17 @@ $('#trementina').addEventListener('pointerdown', e => {
 for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('#trementina').addEventListener(n, paraDeMojar);
 $('#trementina').addEventListener('contextmenu', e => e.preventDefault());
 $('#trementina').onclick = e => { if (!e.detail) mete(); };   // con el teclado
-const DICE = { pincel: 'Lengua de gato. Sirve para todo.', plano: 'Plano. Trazo ancho de bordes limpios.', redondo: 'Redondo. Suave, línea fina; fuerte, se abre.', abanico: 'Abanico. Hierba, hojas y fundidos.', espatula: 'Espátula. Suave, deja pasta; fuerte, raspa.', lisa: 'Cuña lisa. Arrastra la pintura fresca.', peine: 'Cuña de peine. Abre surcos.', mellada: 'Cuña mellada. Cada pasada sale distinta.', trapo: 'Trapo. Frota para sacar luces.' };
+const DICE = { pincel: 'Lengua de gato. Sirve para todo.', plano: 'Plano. Trazo ancho de bordes limpios.', redondo: 'Redondo. Suave, línea fina; fuerte, se abre.', abanico: 'Abanico. Hierba, hojas y fundidos.', espatula: 'Espátula. A lo largo del filo, una línea; de través, extiende. Otro toque aquí gira la hoja.', lisa: 'Cuña lisa. Arrastra la pintura fresca.', peine: 'Cuña de peine. Abre surcos.', mellada: 'Cuña mellada. Cada pasada sale distinta.', trapo: 'Trapo. Frota para sacar luces.' };
+/* otro toque en la espátula, ya en la mano, gira la hoja un octavo de vuelta */
+const gira = () => {
+  if (pincel.S) return false;
+  pincel.gira(Math.PI / 4); enMedio();
+  di(['Filo vertical', 'Filo inclinado', 'Filo horizontal', 'Filo inclinado'][Math.round(pincel.a / Math.PI * 4) % 4] + '. A lo largo del filo, traza una línea; de través, extiende.', 4000);
+  return true;
+};
 /* elige un útil y dice qué hace. La primera vez, lo que confunde */
 const usa = n => {
+  if (n === 'espatula' && util === n) return gira();
   const antes = manojo[cual].forma;
   if (!elige(n)) return false;
   if (!(n === 'trapo' ? unaVez('trapo') : manojo[cual].forma !== antes && unaVez('forma'))) di(DICE[util]);
@@ -843,7 +857,7 @@ async function sale(que) {
 }
 Guia.prepara({ ve: () => ({ manojo, cual, esPincel: esPincel() }), acaba: sale });
 
-/* atajos: 1 a 9 y 0 colores, + y − grosor, B siguiente pincel del manojo, P su forma, E espátula, C cuñas, T trapo, X enjuagar, M mojar en trementina, F foto, G grises, Q cuadrícula, S espejo, V visor, Ctrl+Z deshacer */
+/* atajos: 1 a 9 y 0 colores, + y − grosor, B siguiente pincel del manojo, P su forma, E espátula (otra vez, la gira), C cuñas, T trapo, X enjuagar, M mojar en trementina, F foto, G grises, Q cuadrícula, S espejo, V visor, Ctrl+Z deshacer */
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); deshace(); return; }
@@ -861,7 +875,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'f') (Foto.foto ? $('#asa') : $('#referencia')).click();
   else if (e.key === 'b') toma(esPincel() ? (cual + 1) % manojo.length : cual);
   else if (e.key === 'p') { if (!esPincel()) toma(cual); else usa({ pincel: 'plano', plano: 'redondo', redondo: 'abanico' }[util] || 'pincel'); }
-  else if (e.key === 'e') elige('espatula');
+  else if (e.key === 'e') usa('espatula');
   else if (e.key === 'c') { elige({ lisa: 'peine', peine: 'mellada' }[util] || 'lisa'); di(DICE[util]); }
   else if (e.key === 'Escape') { cierraCajon(); Foto.cierraVisor(); }
 });
