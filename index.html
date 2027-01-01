@@ -30,53 +30,71 @@
     <img alt="" draggable="false"><div id="ventana"><svg class="rejilla" aria-hidden="true"></svg></div>
     <div id="visor-pie"><p>Mueve la foto con un dedo. Con dos, más cerca o más lejos.</p><button id="visor-no">Toda la foto</button><button id="visor-si" class="lleno">Listo</button></div>
   </div>
-  <div id="mirar" role="group" aria-label="Maneras de mirar" hidden>
+  </div>
+  <div id="utiles" role="group" aria-label="Con qué pintas">
+    <button id="deshacer" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+    <div id="manojo" role="group" aria-label="Tus cinco pinceles"></div>
+    <div id="hojas">
+      <button data-n="espatula" title="Espátula" aria-label="Espátula" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M23 4l-6 7M17 11 4 21c5 2 12 0 14-8z"/></svg><span>Espátula</span></button>
+      <button id="cunya" data-n="lisa" title="Cuña lisa" aria-label="Cuña lisa" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15H4z"/></svg><span>Cuña</span></button>
+      <button data-n="trapo" title="Trapo" aria-label="Trapo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8c4-4 7 1 10-2s6-1 8 1c-2 4 1 7-1 11-4 3-6-1-9 1s-6 2-8-1c2-3-1-6 0-10zM10 11c2 1 3 4 2 7M16 9c0 2-1 3-1 5"/></svg><span>Trapo</span></button>
+    </div>
+    <button id="mira" aria-label="Mirar: grises, cuadrícula, espejo y visor" aria-expanded="false" aria-controls="mirar"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2.5 13C6 8 9.3 6 13 6s7 2 10.5 7C20 18 16.7 20 13 20S6 18 2.5 13z"/><circle cx="13" cy="13" r="3.2"/></svg><span>Mirar</span></button>
+  </div>
+  <section id="mesa" aria-label="Paleta y pincel">
+    <div id="barra">
+      <label id="grosor"><i id="pincel" role="img" aria-label="Pincel"><i></i></i><input id="ancho" type="range" min="0" max="100" step="1" aria-label="Grosor del pincel"></label>
+      <button id="secar" title="Para pintar encima sin arrastrar">Secar</button>
+      <button id="mas" aria-expanded="false" aria-controls="cajon">Más</button>
+      <div id="botes">
+        <button id="trementina" aria-label="Mojar en trementina"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="liquido" d="M5 8C5 17 11 23 22 23S39 17 39 8z"/><path d="M4 7C4 17 11 23.5 22 23.5S40 17 40 7M15 23.5h14"/><ellipse class="liquido" cx="22" cy="7" rx="18" ry="4.2"/></svg><span>Trementina</span></button>
+        <button id="trapo">Enjuagar</button>
+        <button id="limpiar">Limpiar</button>
+        <button id="agranda" aria-label="Agrandar la paleta" title="Agrandar la paleta" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+      </div>
+    </div>
+    <div id="ventanal"><div id="tabla"><canvas id="paleta" role="img" aria-label="Paleta con los montones de pintura y sitio para mezclar"></canvas><div id="tubos" role="group" aria-label="Coger color"></div></div><button id="baja" aria-label="Ver la parte de abajo de la paleta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
+    <div id="cajon">
+      <div class="dos">
+        <div role="group" aria-labelledby="mas-cuadro"><h2 id="mas-cuadro">Este cuadro</h2>
+          <button id="referencia">Foto de referencia</button>
+          <button id="raspar">Raspar</button>
+          <button id="guardar">Guardar imagen</button>
+          <button id="mira-movil">Mirar</button>
+        </div>
+        <div role="group" aria-labelledby="mas-taller"><h2 id="mas-taller">Tu taller</h2>
+          <button id="cuadros">Mis cuadros</button>
+          <button id="nuevo">Lienzo nuevo</button>
+          <button id="paletas">Tubos y cristal</button>
+          <button id="como">Cómo se usa</button>
+        </div>
+      </div>
+      <label for="luz">Luz<input id="luz" type="range" min="0" max="360" value="218"></label>
+      <button id="lado" role="switch" aria-checked="false">Paleta a la izquierda<i aria-hidden="true"></i></button>
+    </div>
+  </section>
+  <!-- lo que sale con otro toque en el útil que ya llevas -->
+  <div id="puntas" class="globo" role="group" aria-label="Forma del pincel" hidden>
+    <button data-n="pincel" title="Lengua de gato" aria-label="Lengua de gato" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M9 10h8v7c0 3-2 5-4 5s-4-2-4-5z"/></svg>Lengua</button>
+    <button data-n="plano" title="Pincel plano" aria-label="Pincel plano" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M8 10h10v11H8zM11.3 14v7M14.7 14v7"/></svg>Plano</button>
+    <button data-n="redondo" title="Pincel redondo" aria-label="Pincel redondo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v6M10.5 9h5c2 5 0 9-2.5 14-2.5-5-4.5-9-2.5-14z"/></svg>Redondo</button>
+    <button data-n="abanico" title="Pincel de abanico" aria-label="Pincel de abanico" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v8M13 11 3 18c6 5 14 5 20 0zM13 11l-4 9.5M13 11l4 9.5M13 11v10.5"/></svg>Abanico</button>
+  </div>
+  <div id="cunyas" class="globo" role="group" aria-label="Cuñas" hidden>
+    <button data-n="lisa" title="Cuña lisa" aria-label="Cuña lisa" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15H4z"/></svg><span>Cuña</span></button>
+    <button data-n="peine" title="Cuña de peine" aria-label="Cuña de peine" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-3v-4h-2v4h-3v-4h-2v4H9v-4H7v4H4z"/></svg><span>Peine</span></button>
+    <button data-n="mellada" title="Cuña mellada" aria-label="Cuña mellada" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-2l-1-5-2 5h-4l-2-3-1 3H7l-1-4-1 4H4z"/></svg><span>Mellada</span></button>
+  </div>
+  <div id="mirar" class="globo" role="group" aria-label="Maneras de mirar" hidden>
     <button id="gris" aria-label="Ver en grises" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9"/><path fill="currentColor" d="M13 4a9 9 0 0 1 0 18z"/></svg>Grises</button>
     <button id="cuadricula" aria-label="Cuadrícula" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 4h18v18H4zM10 4v18M16 4v18M4 10h18M4 16h18"/></svg><span>Cuadrícula</span></button>
     <button id="espejo" aria-label="Ver en espejo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path stroke-dasharray="2.5 3.2" d="M13 3v20"/><path d="M9.5 7v12H3z"/><path fill="currentColor" d="M16.5 7v12H23z"/></svg>Espejo</button>
     <button id="encuadre" aria-label="Visor: encuadrar la foto" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 5h20v16H3zM8 9.5h10v7H8z"/></svg>Visor</button>
   </div>
-  </div>
-  <div id="utiles" role="group" aria-label="Con qué pintas">
-    <button data-n="pincel" title="Lengua de gato" aria-label="Lengua de gato" aria-pressed="true"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M9 10h8v7c0 3-2 5-4 5s-4-2-4-5z"/></svg>Lengua</button>
-    <button data-n="plano" title="Pincel plano" aria-label="Pincel plano" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v7M8 10h10v11H8zM11.3 14v7M14.7 14v7"/></svg>Plano</button>
-    <button data-n="redondo" title="Pincel redondo" aria-label="Pincel redondo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v6M10.5 9h5c2 5 0 9-2.5 14-2.5-5-4.5-9-2.5-14z"/></svg>Redondo</button>
-    <button data-n="abanico" title="Pincel de abanico" aria-label="Pincel de abanico" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v8M13 11 3 18c6 5 14 5 20 0zM13 11l-4 9.5M13 11l4 9.5M13 11v10.5"/></svg>Abanico</button>
-    <button data-n="espatula" title="Espátula" aria-label="Espátula" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M23 4l-6 7M17 11 4 21c5 2 12 0 14-8z"/></svg>Espátula</button>
-    <button data-n="lisa" title="Cuña lisa" aria-label="Cuña lisa" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15H4z"/></svg>Cuña</button>
-    <button data-n="peine" title="Cuña de peine" aria-label="Cuña de peine" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-3v-4h-2v4h-3v-4h-2v4H9v-4H7v4H4z"/></svg>Peine</button>
-    <button data-n="mellada" title="Cuña mellada" aria-label="Cuña mellada" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M7 5h12l3 15h-2l-1-5-2 5h-4l-2-3-1 3H7l-1-4-1 4H4z"/></svg>Mellada</button>
-    <button data-n="trapo" title="Trapo" aria-label="Trapo" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8c4-4 7 1 10-2s6-1 8 1c-2 4 1 7-1 11-4 3-6-1-9 1s-6 2-8-1c2-3-1-6 0-10zM10 11c2 1 3 4 2 7M16 9c0 2-1 3-1 5"/></svg>Trapo</button>
-    <button id="mira" aria-label="Mirar: grises, cuadrícula, espejo y visor" aria-expanded="false" aria-controls="mirar"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2.5 13C6 8 9.3 6 13 6s7 2 10.5 7C20 18 16.7 20 13 20S6 18 2.5 13z"/><circle cx="13" cy="13" r="3.2"/></svg>Mirar</button>
-  </div>
-  <section id="mesa" aria-label="Paleta y pincel">
-    <div id="barra">
-      <div id="pincel" role="img" aria-label="Pincel"><i></i></div>
-      <input id="ancho" type="range" min="0" max="100" step="1" aria-label="Grosor del pincel">
-      <button id="trapo">Enjuagar</button>
-      <button id="deshacer" aria-label="Deshacer" title="Deshacer" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
-      <button id="mas" aria-expanded="false" aria-controls="cajon">Más</button>
-      <div id="manojo" role="group" aria-label="Tus cinco pinceles"></div>
-    </div>
-    <div id="tabla"><canvas id="paleta" role="img" aria-label="Paleta con los montones de pintura y sitio para mezclar"></canvas><div id="tubos" role="group" aria-label="Coger color"></div><div id="orilla"><button id="trementina" aria-label="Mojar en trementina"><svg viewBox="0 0 44 26" aria-hidden="true"><path class="liquido" d="M5 8C5 17 11 23 22 23S39 17 39 8z"/><path d="M4 7C4 17 11 23.5 22 23.5S40 17 40 7M15 23.5h14"/><ellipse class="liquido" cx="22" cy="7" rx="18" ry="4.2"/></svg><span>Trementina</span></button><button id="limpiar">Limpiar</button></div></div>
-    <div id="cajon">
-      <div class="dos">
-        <button id="referencia">Foto de referencia<small>Se ve al lado del lienzo</small></button>
-        <button id="cuadros">Mis cuadros<small>Abrir otro o seguir uno</small></button>
-        <button id="nuevo">Lienzo nuevo<small>Este se queda guardado</small></button>
-        <button id="secar">Secar<small>Para pintar encima sin arrastrar</small></button>
-        <button id="raspar">Raspar<small>Queda la mancha en la tela</small></button>
-        <button id="paletas">Paleta<small>Tubos, cristal o madera</small></button>
-        <button id="guardar">Guardar imagen<small>Un PNG del cuadro</small></button>
-        <button id="como">Cómo se usa<small>Ayuda y primeros pasos</small></button>
-      </div>
-      <label for="luz">Luz<input id="luz" type="range" min="0" max="360" value="218"></label>
-    </div>
-  </section>
 </main>
 <dialog id="elige" aria-labelledby="elige-t">
   <form method="dialog">
-    <h2 id="elige-t">Paleta</h2>
+    <h2 id="elige-t">Tubos y cristal</h2>
     <fieldset id="colores"></fieldset>
     <fieldset id="cajatubos" hidden></fieldset>
     <p id="elige-p" role="status"></p>
@@ -120,16 +138,19 @@
   <!-- data-de: el mando del que se copia el dibujo -->
   <ul>
     <li><h3 data-de="#manojo button">Cinco pinceles</h3><p>Uno para cada color, como en el estudio: cambias de color sin limpiar. Cada uno recuerda su forma, su grosor y su pintura.</p></li>
-    <li><h3 data-de="#utiles [data-n=plano]">Las formas</h3><p>Lengua, Plano, Redondo y Abanico cambian el pincel que tienes en la mano. No toman otro.</p></li>
+    <li><h3 data-de="#puntas [data-n=plano]">Las formas</h3><p>Otro toque en el pincel que llevas le cambia la forma: lengua, plano, redondo o abanico. No pierde su pintura.</p></li>
     <li><h3 data-de="#utiles [data-n=espatula]">Espátula</h3><p>La hoja se queda como la pones. A lo largo del filo traza una línea; de través, extiende. Otro toque en Espátula la gira.</p></li>
+    <li><h3 data-de="#cunyas [data-n=peine]">Cuñas</h3><p>Otro toque en la cuña que llevas enseña las tres: lisa, de peine y mellada.</p></li>
+    <li><h3 data-de="#agranda">Agrandar la paleta</h3><p>Para mezclar con sitio, con el tablet tumbado. La flecha baja hasta el final, y otro toque en el botón la deja como estaba. Las mezclas no se tocan.</p></li>
     <li><h3 data-de="#utiles [data-n=trapo]">Trapo o Enjuagar</h3><p>El trapo frota el lienzo y saca luces. Enjuagar limpia el pincel que tienes en la mano, y solo ese.</p></li>
-    <li><h3>El color se me ensucia</h3><p>La pintura fresca se arrastra, como en el lienzo. Pulsa Secar, en Más, para pintar encima, o toma un pincel limpio.</p></li>
+    <li><h3>El color se me ensucia</h3><p>La pintura fresca se arrastra, como en el lienzo. Pulsa Secar para pintar encima, o toma un pincel limpio.</p></li>
     <li><h3>Secar o Raspar</h3><p>Secar fija lo pintado. Raspar quita la pasta y deja la mancha.</p></li>
     <li><h3 data-de="#trementina">Trementina</h3><p>Toca el cuenco para mojar el pincel; otro toque lo moja más, y empapado chorrea. Sin color, levanta la pintura fresca. En unos 20 segundos la aguada agarra y puedes pintar encima. Enjuagar se la quita.</p></li>
     <li><h3>El lápiz</h3><p>Aprieta para abrir el pincel y túmbalo para apoyar la panza. Con dos dedos acercas el lienzo.</p></li>
     <li><h3 data-de="#utiles #mira">Mirar</h3><p>Grises, cuadrícula, espejo y visor solo cambian cómo lo ves. El cuadro sigue igual.</p></li>
+    <li><h3>Con qué mano pintas</h3><p>Si te estorba el brazo, en Más puedes poner la paleta a la izquierda, con el tablet tumbado.</p></li>
     <li><h3>Dónde están mis cuadros</h3><p>Se guardan solos, pero únicamente en este navegador. En Más, Mis cuadros, puedes hacer una copia.</p></li>
-    <li><h3>Los colores</h3><p>Son una aproximación en pantalla a los del tubo. En Más, Paleta, eliges qué tubos sacas al cristal. Cada cuadro recuerda los suyos.</p></li>
+    <li><h3>Los colores</h3><p>Son una aproximación en pantalla a los del tubo. En Más, Tubos y cristal, eliges qué tubos sacas al cristal. Cada cuadro recuerda los suyos.</p></li>
   </ul>
 </dialog>
 <dialog id="duda" aria-labelledby="duda-t">

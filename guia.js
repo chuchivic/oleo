@@ -24,9 +24,9 @@ const pinceles = () => [$('#manojo')];
 
 /* cada paso da [qué dice, qué señala]. hecho: si ya está; pinta y mezcla avisan de cada pincelada */
 const PASOS = [
-  { di: () => ve().esPincel ? ['Toca el amarillo. Si te quedas encima, coges más pasta.', monton(A)] : ['Toma un pincel de la fila.', pinceles()],
+  { di: () => ve().esPincel ? ['Toca el amarillo. Si te quedas encima, coges más pasta.', monton(A)] : ['Toma un pincel.', pinceles()],
     hecho: () => ve().esPincel && tubos[ve().cual] === A && lleva(ve().cual) },
-  { di: () => ve().esPincel && !lleva(ve().cual) ? ['Se ha acabado la pintura. Coge más del montón.', monton(A)] : ['Pinta en el lienzo. La pintura se acaba: el aro del círculo dice cuánta queda.', [$('#marco'), $('#pincel')]],
+  { di: () => ve().esPincel && !lleva(ve().cual) ? ['Se ha acabado la pintura. Coge más del montón.', monton(A)] : ['Pinta en el lienzo. La pintura se acaba: el aro del grosor dice cuánta queda.', [$('#marco'), $('#grosor')]],
     empieza: () => { primero = ve().cual; } },
   { di: () => {
       const { cual, esPincel } = ve(), n = tubos[primero] === B ? A : B;
